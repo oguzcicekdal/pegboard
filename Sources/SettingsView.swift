@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var settings: Settings
@@ -28,6 +29,10 @@ struct SettingsView: View {
                         ForEach([Mod.command, .option, .control]) { Text("\($0.symbol)1–9").tag($0) }
                     }
                 }
+                Section(L("Don't save copies from", "Şu uygulamalardan kaydetme")) {
+                    ForEach(settings.ignoredApps, id: \.self, content: ignoredRow)
+                    Button(L("Add App…", "Uygulama Ekle…"), action: addIgnored)
+                }
                 Section {
                     LabeledContent(L("Version", "Sürüm"),
                                    value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
@@ -47,7 +52,29 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
-        .frame(width: 440, height: 590)
+        .frame(width: 440, height: 660)
+    }
+
+    private func ignoredRow(_ id: String) -> some View {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+        return HStack {
+            if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 20, height: 20) }
+            Text(url.map { FileManager.default.displayName(atPath: $0.path) } ?? id)
+            Spacer()
+            Button { settings.setIgnored(id, false) } label: { Image(systemName: "xmark.circle.fill") }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .help(L("Remove", "Kaldır")).accessibilityLabel(L("Remove", "Kaldır"))
+        }
+    }
+
+    private func addIgnored() {
+        let p = NSOpenPanel()
+        p.directoryURL = URL(fileURLWithPath: "/Applications")
+        p.allowedContentTypes = [.application]
+        p.allowsMultipleSelection = true
+        p.prompt = L("Add", "Ekle")
+        guard p.runModal() == .OK else { return }
+        for id in p.urls.compactMap({ Bundle(url: $0)?.bundleIdentifier }) { settings.setIgnored(id, true) }
     }
 
     private func row(_ title: String, _ action: Settings.Action) -> some View {

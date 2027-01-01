@@ -19,6 +19,14 @@ put("merhaba dünya"); s.poll()
 check(s.clips.count == 2 && s.clips[0].text == "merhaba dünya", "tekrar eden öğe üste taşınır")
 put("gizli-parola", "org.nspasteboard.ConcealedType"); s.poll()
 check(s.clips.count == 2, "parola yöneticisi içeriği kaydedilmez")
+s.ignoredApps = ["com.example.bank"]
+let realFront = s.frontmost
+s.frontmost = { ("Bank", "com.example.bank") }; put("hesap no"); s.poll()
+s.frontmost = { ("Notes", "com.apple.Notes") }
+pb.clearContents(); pb.setString("iban", forType: .string)
+pb.setString("com.example.bank", forType: .init("org.nspasteboard.source")); s.poll()
+check(s.clips.count == 2, "seçilen uygulamadan kaydedilmez")
+s.frontmost = realFront
 s.paused = true; put("duraklatılmış"); s.poll(); s.paused = false; s.poll()
 check(s.clips.count == 2, "duraklatınca kaydetmez")
 for q in ["istanbul", "ISTANBUL", "İSTANBUL", "ıstanbul", "DUNYA", "dünya"] { check(s.search(q).count == 1, "arama: \(q)") }
@@ -92,11 +100,13 @@ st.applyLimit = { _ in false }; st.setLimit(30)
 check(st.limit == 300, "vazgeçilince sınır değişmez")
 st.applyLimit = { _ in true }; st.setLimit(30)
 check(Settings(defaults: ud).limit == 30, "geçmiş sınırı kaydedilir")
+st.setIgnored("com.apple.Notes", true); st.setIgnored("com.apple.Notes", true); st.setIgnored("x", true); st.setIgnored("x", false)
+check(Settings(defaults: ud).ignoredApps == ["com.apple.Notes"], "kaydedilmeyecek uygulamalar saklanır")
 st.setLanguage(.tr)
 check(Settings(defaults: ud).language == .tr && L("a", "b") == "b", "dil kaydedilir ve uygulanır")
 func shot(_ name: String) {
     let h = NSHostingView(rootView: SettingsView(settings: st).background(Color(nsColor: .windowBackgroundColor)))
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 590), styleMask: .borderless, backing: .buffered, defer: false)
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 660), styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = h
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     let r = h.bitmapImageRepForCachingDisplay(in: h.bounds)!

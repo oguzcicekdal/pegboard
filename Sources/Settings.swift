@@ -59,6 +59,8 @@ final class Settings: ObservableObject {
     @Published private(set) var language: Language
     static let limits = [30, 50, 100, 300, 500, 1000]
     @Published private(set) var limit: Int
+    /// Kopyalananları kaydedilmeyen uygulamaların kimlikleri.
+    @Published private(set) var ignoredApps: [String]
     @Published private(set) var message: String?
     /// Şu an yeni tuşu beklenen kısayol.
     @Published private(set) var recording: Action?
@@ -66,6 +68,7 @@ final class Settings: ObservableObject {
     /// Genel kısayolu sisteme kaydeder (nil: kaldırır); başka uygulamadaysa false döner.
     var applyHotKey: (Shortcut?) -> Bool = { _ in true }
     var onLanguageChange: () -> Void = {}
+    var onIgnoredAppsChange: () -> Void = {}
     /// Yeni geçmiş sınırını uygular; kullanıcı vazgeçerse false döner.
     var applyLimit: (Int) -> Bool = { _ in true }
     private let defaults: UserDefaults
@@ -75,6 +78,7 @@ final class Settings: ObservableObject {
         self.defaults = defaults
         language = defaults.string(forKey: "language").flatMap(Language.init) ?? .en
         let saved = defaults.integer(forKey: "historyLimit")
+        ignoredApps = defaults.stringArray(forKey: "ignoredApps") ?? []
         limit = Self.limits.contains(saved) ? saved : 300
         config = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Config.self, from: $0) } ?? Config()
         Language.current = language
@@ -140,6 +144,13 @@ final class Settings: ObservableObject {
     }
 
     // MARK: Diğer ayarlar
+
+    func setIgnored(_ id: String, _ on: Bool) {
+        ignoredApps.removeAll { $0 == id }
+        if on { ignoredApps.append(id) }
+        defaults.set(ignoredApps, forKey: "ignoredApps")
+        onIgnoredAppsChange()
+    }
 
     func setLimit(_ n: Int) {
         guard n != limit else { return }

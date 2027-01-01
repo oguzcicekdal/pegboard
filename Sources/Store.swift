@@ -28,6 +28,13 @@ final class Store: ObservableObject {
     @Published var paused = false
     /// Tutulacak sabitlenmemiş öğe sayısı; fazlası sonraki kayıtta silinir.
     var maxItems = 300
+    /// Kopyalananları kaydedilmeyecek uygulamaların kimlikleri.
+    var ignoredApps: Set<String> = []
+    /// Öndeki uygulama; testlerde değiştirilir.
+    var frontmost: () -> (name: String?, id: String?) = {
+        let a = NSWorkspace.shared.frontmostApplication
+        return (a?.localizedName, a?.bundleIdentifier)
+    }
 
     let pasteboard: NSPasteboard
     let dir: URL
@@ -61,7 +68,10 @@ final class Store: ObservableObject {
     private func capture() {
         let types = pasteboard.types ?? []
         if types.contains(where: { Self.ignoredTypes.contains($0.rawValue) }) { return }
-        let app = NSWorkspace.shared.frontmostApplication?.localizedName
+        let (app, appID) = frontmost()
+        // Bazı uygulamalar panoya kendi kimliğini de yazar (nspasteboard.org).
+        let source = pasteboard.string(forType: .init("org.nspasteboard.source"))
+        if [appID, source].compactMap({ $0 }).contains(where: ignoredApps.contains) { return }
 
         if types.contains(.fileURL),
            let urls = pasteboard.readObjects(forClasses: [NSURL.self],

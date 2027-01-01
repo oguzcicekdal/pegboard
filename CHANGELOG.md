@@ -2,6 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.1.0 - 2027-01-01
+
+- Choose apps whose copies are never saved
+
 ## 1.0.1 - 2027-01-01
 
 - App icon

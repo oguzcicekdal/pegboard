@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in Pegboard isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Please remove anything private from screenshots.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pegboard version
+      description: Shown at the bottom of Settings.
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: Is Pegboard allowed in Privacy & Security > Accessibility?
+      options: ["Yes", "No", "Not sure"]
+    validations:
+      required: true

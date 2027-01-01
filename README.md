@@ -2,14 +2,18 @@
 
 # Pegboard
 
+[![Tests](https://github.com/oguzcicekdal/pegboard/actions/workflows/tests.yml/badge.svg)](https://github.com/oguzcicekdal/pegboard/actions/workflows/tests.yml)
+
 A small clipboard history app for macOS. It lives in the menu bar, keeps what you copy, and pastes it back from the keyboard.
 
 - Keeps text, images and files: the last 300 items by default (30 to 1,000), plus anything you pin
 - Search that ignores case and accents
-- Skips items that password managers mark as concealed
+- Skips items that password managers mark as concealed, and anything copied from apps you choose
 - Customizable shortcuts
 - English and Turkish interface
 - Stores history only on your Mac; the app makes no network requests
+
+<img src="Resources/screenshot.png" width="520" alt="Pegboard history window with text, a link, an image and files">
 
 ## Install
 
@@ -40,9 +44,11 @@ To pin or delete with the mouse, hover over an item or right-click it.
 
 You can change the shortcuts for showing history, quick pick, pin and delete in **Settings…** in the menu bar menu. The language and history size settings are there too.
 
+<img src="Resources/settings.png" width="440" alt="Pegboard settings window">
+
 ## Privacy
 
-History is stored unencrypted in `~/Library/Application Support/Pegboard`, in files only your user account can read. You can pause recording or clear unpinned items from the menu bar menu.
+History is stored unencrypted in `~/Library/Application Support/Pegboard`, in files only your user account can read. To stop saving from certain apps, such as a banking app, add them under **Don't save copies from** in Settings. You can pause recording or clear unpinned items from the menu bar menu.
 
 ## Versions
 

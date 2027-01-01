@@ -29,6 +29,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         settings.applyHotKey = Keys.setHotKey
         settings.onLanguageChange = { [weak self] in self?.updateSettingsTitle() }
         store.maxItems = settings.limit
+        store.ignoredApps = Set(settings.ignoredApps)
+        settings.onIgnoredAppsChange = { [weak self] in
+            guard let self else { return }
+            self.store.ignoredApps = Set(self.settings.ignoredApps)
+        }
         settings.applyLimit = { [weak self] in self?.applyLimit($0) ?? false }
         settings.start()
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
