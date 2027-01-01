@@ -44,6 +44,10 @@ You can change the shortcuts for showing history, quick pick, pin and delete in 
 
 History is stored unencrypted in `~/Library/Application Support/Pegboard`, in files only your user account can read. You can pause recording or clear unpinned items from the menu bar menu.
 
+## Versions
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
 ## Development
 
 ```sh

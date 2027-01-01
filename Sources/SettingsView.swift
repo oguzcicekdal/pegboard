@@ -29,6 +29,8 @@ struct SettingsView: View {
                     }
                 }
                 Section {
+                    LabeledContent(L("Version", "Sürüm"),
+                                   value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")
                     LabeledContent("GitHub") {
                         Link("github.com/oguzcicekdal", destination: URL(string: "https://github.com/oguzcicekdal")!)
                     }
@@ -45,7 +47,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
-        .frame(width: 440, height: 550)
+        .frame(width: 440, height: 590)
     }
 
     private func row(_ title: String, _ action: Settings.Action) -> some View {

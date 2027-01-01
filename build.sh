@@ -11,9 +11,10 @@ if [[ "${1:-}" == test ]]; then
   T="${2:-$(mktemp -d)}"; build/tests "$T"; exit
 fi
 APP=build/Pegboard.app
+VERSION=$(<VERSION)
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS"
 swiftc -O -target "$(uname -m)-apple-macos13.0" Sources/*.swift -o "$APP/Contents/MacOS/Pegboard"
-cat > "$APP/Contents/Info.plist" <<'P'
+cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -21,8 +22,8 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>CFBundleName</key><string>Pegboard</string>
 <key>CFBundleExecutable</key><string>Pegboard</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>tr</string></array>
 <key>LSMinimumSystemVersion</key><string>13.0</string>
