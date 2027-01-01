@@ -22,7 +22,7 @@ open ~/Applications/Pegboard.app
 
 To open history with a double tap and to paste automatically, allow Pegboard in **System Settings > Privacy & Security > Accessibility**. Without this permission, open history with ⌃⌘V and paste the selected item with ⌘V.
 
-When updating, quit Pegboard before you run the install command. Each install resets the Accessibility permission, so you need to grant it again.
+When updating, quit Pegboard before you run the install command. By default each install resets the Accessibility permission, so you need to grant it again. To avoid this, create a self-signed code signing certificate named `Pegboard Local Signing` in Keychain Access; the build script uses it automatically.
 
 ## Shortcuts
 

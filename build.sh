@@ -29,11 +29,19 @@ cat > "$APP/Contents/Info.plist" <<'P'
 <key>LSUIElement</key><true/>
 </dict></plist>
 P
-codesign --force --sign - "$APP"
+# Sabit sertifika varsa onunla imzala: Erişilebilirlik izni güncellemelerde korunur. Yoksa geçici imza.
+ID="Pegboard Local Signing"
+security find-identity -p codesigning | grep -qF "\"$ID\"" || ID=-
+codesign --force --sign "$ID" "$APP"
+requirement() { codesign -d -r- "$1" 2>/dev/null | grep designated || true; }
 if [[ "${1:-}" == install ]]; then
+  OLD=$(requirement ~/Applications/Pegboard.app)
   mkdir -p ~/Applications; rm -rf ~/Applications/Pegboard.app; cp -R "$APP" ~/Applications/
-  # Yeni derlemenin imzası değiştiği için eski Erişilebilirlik izni geçersizdir; yeniden sorulsun.
-  tccutil reset Accessibility local.pegboard.clipboard >/dev/null || true
-  defaults delete local.pegboard.clipboard askedAX 2>/dev/null || true
+  # İmza kimliği değiştiyse eski Erişilebilirlik izni geçersizdir; yeniden sorulsun.
+  if [[ "$OLD" != "$(requirement ~/Applications/Pegboard.app)" ]]; then
+    tccutil reset Accessibility local.pegboard.clipboard >/dev/null 2>&1 || true
+    defaults delete local.pegboard.clipboard askedAX 2>/dev/null || true
+    echo "Erişilebilirlik iznini yeniden ver."
+  fi
   echo "Kuruldu: ~/Applications/Pegboard.app"
 fi
