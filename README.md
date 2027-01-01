@@ -48,17 +48,12 @@ History is stored unencrypted in `~/Library/Application Support/Pegboard`, in fi
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
-## Development
+## Build from source
 
-```sh
-./build.sh           # build build/Pegboard.app
-./build.sh test      # run the tests
-./build.sh install   # build and install to ~/Applications
-./build.sh dmg       # build the disk image for a release
-```
+Requires the Xcode Command Line Tools (`xcode-select --install`).
 
-Building requires the Xcode Command Line Tools (`xcode-select --install`). Quit Pegboard before you run `install`.
+`./build.sh install` builds the app and installs it to `~/Applications`.
 
-Builds are ad hoc signed by default, so each install resets the Accessibility permission. To keep it, create a self-signed code signing certificate named `Pegboard Local Signing` in Keychain Access; the build script uses it automatically.
+## License
 
-The app is written in Swift with AppKit and SwiftUI and has no third-party dependencies. Code comments and development notes ([NOTLAR.md](NOTLAR.md)) are in Turkish.
+Licensed under the MIT license; see [LICENSE](LICENSE).
