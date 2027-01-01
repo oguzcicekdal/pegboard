@@ -131,7 +131,7 @@ func makeGIF(_ demo: Demo, _ name: String) {
             let title = text(L("New Message", "Yeni Mesaj"), 13, .semibold, .darkGray)
             title.draw(at: NSPoint(x: doc.midX - title.size().width / 2, y: 532))
             NSColor(white: 0.9, alpha: 1).setFill(); NSRect(x: 50, y: 520, width: 660, height: 1).fill()
-            text(L("Hi Ece,", "Merhaba Ece,"), 18).draw(at: NSPoint(x: 76, y: 476))
+            text(L("Hi Oğuz,", "Merhaba Oğuz,"), 18).draw(at: NSPoint(x: 76, y: 476))
             text(L("Here is the link you asked for:", "İstediğin bağlantı burada:"), 18).draw(at: NSPoint(x: 76, y: 444))
             var x: CGFloat = 76
             if pasted {
