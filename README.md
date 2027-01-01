@@ -1,3 +1,5 @@
+<img src="Resources/icon.png" width="128" alt="Pegboard icon">
+
 # Pegboard
 
 A small clipboard history app for macOS. It lives in the menu bar, keeps what you copy, and pastes it back from the keyboard.
