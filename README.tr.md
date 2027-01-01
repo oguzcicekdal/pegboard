@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.
 
 <sub>Dosya olarak indirmek istersen [birkaç adım daha](#disk-görüntüsüyle) gerekir.</sub>
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download-tr.png" height="40" alt="macOS için indir"></a>
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.4.0/Pegboard-1.4.0.dmg"><img src="Resources/download-tr.png" height="40" alt="macOS için indir"></a>
 
 macOS 13 veya üstü · Apple silicon ve Intel
 
@@ -51,7 +51,7 @@ macOS 13 veya üstü gerekir; Apple silicon ve Intel Mac'lerde çalışır.
 
 ### Disk görüntüsüyle
 
-1. [Pegboard'u indir](https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg).
+1. [Pegboard'u indir](https://github.com/oguzcicekdal/pegboard/releases/download/v1.4.0/Pegboard-1.4.0.dmg).
 2. Dosyayı aç ve **Pegboard**'a çift tıkla.
 3. Uygulama Apple tarafından onaylanmadığı (notarization) için macOS ilk açılışta engeller. **Bitti**'ye bas. Sonra **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde en alta kaydırıp **Yine de Aç**'a tıkla.
 

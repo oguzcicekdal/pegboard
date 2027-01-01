@@ -16,7 +16,7 @@ curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.
 
 <sub>Prefer a regular download? It takes [a few more steps](#with-the-disk-image).</sub>
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download.png" height="40" alt="Download for macOS"></a>
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.4.0/Pegboard-1.4.0.dmg"><img src="Resources/download.png" height="40" alt="Download for macOS"></a>
 
 macOS 13 or later · Apple silicon and Intel
 
@@ -53,7 +53,7 @@ Use the line [at the top](#install-with-one-line). It downloads the latest versi
 
 ### With the disk image
 
-1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg).
+1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.4.0/Pegboard-1.4.0.dmg).
 2. Open the file and double-click **Pegboard**.
 3. The app is not notarized by Apple, so macOS blocks it the first time. Click **Done**. Then go to **System Settings > Privacy & Security**, scroll to the bottom and click **Open Anyway**.
 
