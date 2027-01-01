@@ -55,11 +55,5 @@ if [[ "${1:-}" == install ]]; then
   echo "Kuruldu: ~/Applications/Pegboard.app"
 fi
 if [[ "${1:-}" == dmg ]]; then
-  DMG="build/Pegboard-$VERSION.dmg"; STAGE=$(mktemp -d)
-  cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
-  rm -f "$DMG"
-  # hdiutil macOS 27'de klasörden imaj oluştururken hata veriyor.
-  diskutil image create from --volumeName Pegboard --format UDZO "$STAGE" "$DMG" >/dev/null
-  rm -rf "$STAGE"
-  echo "Hazır: $DMG"
+  Tools/dmg.sh "$APP" "build/Pegboard-$VERSION.dmg"
 fi
