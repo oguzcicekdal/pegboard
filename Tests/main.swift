@@ -108,8 +108,8 @@ check(Settings(defaults: ud).ignoredApps == ["com.apple.Notes"], "kaydedilmeyece
 st.setLanguage(.tr)
 check(Settings(defaults: ud).language == .tr && L("a", "b") == "b", "dil kaydedilir ve uygulanır")
 func shot(_ name: String) {
-    let h = NSHostingView(rootView: SettingsView(settings: st).background(Color(nsColor: .windowBackgroundColor)))
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 690), styleMask: .borderless, backing: .buffered, defer: false)
+    let h = NSHostingView(rootView: SettingsView(settings: st, access: Access()).background(Color(nsColor: .windowBackgroundColor)))
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 740), styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = h
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     let r = h.bitmapImageRepForCachingDisplay(in: h.bounds)!
@@ -118,9 +118,9 @@ func shot(_ name: String) {
 }
 _ = NSApplication.shared
 shot("settings-tr.png")
-func welcome(_ name: String, _ trusted: Bool) {
-    let a = Access(); a.trusted = trusted
-    let h = NSHostingView(rootView: WelcomeView(access: a, settings: st, onAllow: {}, onClose: {}).background(Color(nsColor: .windowBackgroundColor)))
+func welcome(_ name: String, _ page: Access.Page, _ trusted: Bool) {
+    let a = Access(); a.page = page; a.trusted = trusted
+    let h = NSHostingView(rootView: WelcomeView(access: a, settings: st, onOpen: {}, onAllow: {}, onClose: {}).background(Color(nsColor: .windowBackgroundColor)))
     let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 420), styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = h
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -128,22 +128,28 @@ func welcome(_ name: String, _ trusted: Bool) {
     h.cacheDisplay(in: h.bounds, to: r)
     try! r.representation(using: .png, properties: [:])!.write(to: tmp.appendingPathComponent(name))
 }
-welcome("welcome-tr.png", false)
+welcome("welcome-tr.png", .welcome, false)
 st.setLanguage(.en)
 shot("settings-en.png")
-welcome("welcome-en.png", false)
-welcome("welcome-ready.png", true)
-ud.removePersistentDomain(forName: suite)
+welcome("welcome-en.png", .welcome, false)
+welcome("autopaste-en.png", .autoPaste, false)
+welcome("autopaste-on.png", .autoPaste, true)
 
 // Arayüz görüntüsü
 _ = NSApplication.shared
-let host = NSHostingView(rootView: HistoryView(store: s, state: PanelState(), settings: st, onSettings: {}, onPin: { _ in }, onDelete: { _ in }) { _ in }.background(Color(nsColor: .windowBackgroundColor)))
+let host = NSHostingView(rootView: HistoryView(store: s, state: PanelState(), settings: st, access: Access(), onAutoPaste: {}, onSettings: {}, onPin: { _ in }, onDelete: { _ in }) { _ in }.background(Color(nsColor: .windowBackgroundColor)))
 let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 460), styleMask: .borderless, backing: .buffered, defer: false)
 w.contentView = host
 RunLoop.main.run(until: Date().addingTimeInterval(0.5))
 let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
 host.cacheDisplay(in: host.bounds, to: rep)
 try! rep.representation(using: .png, properties: [:])!.write(to: tmp.appendingPathComponent("ui.png"))
+st.setLanguage(.tr)
+RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+host.cacheDisplay(in: host.bounds, to: rep)
+try! rep.representation(using: .png, properties: [:])!.write(to: tmp.appendingPathComponent("ui-tr.png"))
+st.setLanguage(.en)
+ud.removePersistentDomain(forName: suite)
 
 for i in 0..<310 { put("öğe \(i)"); s.poll() }
 check(s.clips.filter { !$0.pinned }.count == s.maxItems && s.clips[0].pinned, "sınır uygulanır, sabitlenen korunur")

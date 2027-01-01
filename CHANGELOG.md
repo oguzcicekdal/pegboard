@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.4.0 - 2027-01-01
+
+- Works right after installing, with no permissions: open history with a double tap or ⌃⌘V, pick an item and paste it with ⌘V
+- Automatic paste is now optional. Turn it on in Settings, in the history window or from the menu bar menu; only then does Pegboard ask for the Accessibility permission
+- New welcome window that shows how to open history
+
 ## 1.3.0 - 2027-01-01
 
 - Double-click Pegboard in the disk image to install it: it copies itself to Applications, opens and ejects the disk image

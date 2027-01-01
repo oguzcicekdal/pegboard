@@ -11,6 +11,8 @@ struct HistoryView: View {
     @ObservedObject var store: Store
     @ObservedObject var state: PanelState
     @ObservedObject var settings: Settings
+    @ObservedObject var access: Access
+    var onAutoPaste: () -> Void
     var onSettings: () -> Void
     var onPin: (Clip) -> Void
     var onDelete: (Clip) -> Void
@@ -43,7 +45,7 @@ struct HistoryView: View {
                                     onPin: { onPin(clip) }, onDelete: { onDelete(clip) })
                                     .onTapGesture { onPick(clip) }
                                     .contextMenu {
-                                        Button(L("Paste", "Yapıştır")) { onPick(clip) }
+                                        Button(access.trusted ? L("Paste", "Yapıştır") : L("Copy", "Kopyala")) { onPick(clip) }
                                         Button(clip.pinned ? L("Unpin", "Sabitlemeyi Kaldır") : L("Pin", "Sabitle")) { onPin(clip) }
                                         Divider()
                                         Button(L("Delete", "Sil"), role: .destructive) { onDelete(clip) }
@@ -62,9 +64,13 @@ struct HistoryView: View {
             }
             Divider()
             HStack(spacing: 14) {
-                Text(L("↩ Paste", "↩ Yapıştır")); Text("\(settings.config.quick.symbol)1–9 " + L("Quick pick", "Hızlı seç"))
+                Text(access.trusted ? L("↩ Paste", "↩ Yapıştır") : L("↩ Copy", "↩ Kopyala")); Text("\(settings.config.quick.symbol)1–9 " + L("Quick pick", "Hızlı seç"))
                 Text("\(settings.config.pin.label) " + L("Pin", "Sabitle")); Text("\(settings.config.delete.label) " + L("Delete", "Sil"))
                 Spacer()
+                if !access.trusted {
+                    Button(L("Auto-paste…", "Otomatik yapıştır…"), action: onAutoPaste).buttonStyle(.plain).underline()
+                        .help(L("Paste the item you pick without pressing ⌘V", "Seçtiğin öğeyi ⌘V'ye basmadan yapıştır"))
+                }
                 Text("\(items.count) " + L(items.count == 1 ? "item" : "items", "öğe"))
                 Button(action: onSettings) { Image(systemName: "gearshape") }
                     .buttonStyle(.plain).help(L("Settings (⌘,)", "Ayarlar (⌘,)")).accessibilityLabel(L("Settings", "Ayarlar"))

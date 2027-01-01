@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     var panel: KeyPanel!
     var doubleTap = DoubleTap()
     var globalMonitor: Any?
+    var pollTimer: Timer?
+    var polledFlags: NSEvent.ModifierFlags = []
     /// Geçmiş açıldığında önde olan uygulama; yapıştırma yalnızca ona yapılır.
     var target: pid_t?
 
@@ -72,37 +74,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     // MARK: Çift basış
 
-    /// Diğer uygulamalardayken değiştirici tuşları görmek Erişilebilirlik izni ister; izin gelene kadar bekler.
     func watchCommandKey() {
-        access.trusted = AXIsProcessTrusted()
-        if access.trusted { installGlobalMonitor(); return }
-        if !UserDefaults.standard.bool(forKey: "askedAX") {
+        updateKeyWatch()
+        if !access.trusted, !UserDefaults.standard.bool(forKey: "askedAX") {
             UserDefaults.standard.set(true, forKey: "askedAX")
-            showWelcome()
+            show(.welcome)
             Installer.ejectDisks() // Sürükleyerek kurulduysa disk açık kalmıştır.
         }
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] t in
-            guard AXIsProcessTrusted() else { return }
-            t.invalidate()
-            self?.installGlobalMonitor()
-            self?.access.trusted = true
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.updateKeyWatch() }
+    }
+
+    /// Diğer uygulamalardaki tuş olaylarını dinlemek Erişilebilirlik izni ister. İzin yokken, çift basış açıksa
+    /// tuşların o anki durumu saniyede 50 kez yoklanır. İzin sonradan verilebilir ya da kaldırılabilir.
+    func updateKeyWatch() {
+        let trusted = AXIsProcessTrusted()
+        if access.trusted != trusted { access.trusted = trusted }
+        if trusted, globalMonitor == nil {
+            globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] in self?.flagsChanged($0) }
+        } else if !trusted, let m = globalMonitor {
+            NSEvent.removeMonitor(m)
+            globalMonitor = nil
+        }
+        if trusted || settings.config.doubleTap == nil {
+            pollTimer?.invalidate()
+            pollTimer = nil
+        } else if pollTimer == nil {
+            let t = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in self?.pollFlags() }
+            t.tolerance = 0.005
+            RunLoop.main.add(t, forMode: .common)
+            pollTimer = t
         }
     }
 
-    func installGlobalMonitor() {
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] in self?.flagsChanged($0) }
+    func pollFlags() {
+        let flags = NSEvent.ModifierFlags(rawValue: UInt(CGEventSource.flagsState(.combinedSessionState).rawValue))
+            .intersection([.command, .shift, .option, .control])
+        guard flags != polledFlags else { return }
+        polledFlags = flags
+        feed(flags, ProcessInfo.processInfo.systemUptime)
     }
 
     func flagsChanged(_ e: NSEvent) {
-        guard settings.recording == nil else { return }
-        doubleTap.key = settings.config.doubleTap?.flag
-        if doubleTap.feed(e.modifierFlags, time: e.timestamp, activity: DoubleTap.currentActivity()) { toggle() }
+        if globalMonitor != nil { feed(e.modifierFlags, e.timestamp) } // Yoksa yoklama görüyor; iki kez sayılmasın.
     }
 
-    @objc func showWelcome() {
+    func feed(_ flags: NSEvent.ModifierFlags, _ time: Double) {
+        guard settings.recording == nil else { return }
+        doubleTap.key = settings.config.doubleTap?.flag
+        if doubleTap.feed(flags, time: time, activity: DoubleTap.currentActivity()) { toggle() }
+    }
+
+    @objc func showAutoPaste() { panel.orderOut(nil); show(.autoPaste) }
+
+    func show(_ page: Access.Page) {
+        access.page = page
         if welcomeWindow == nil {
             let w = NSWindow(contentViewController: NSHostingController(rootView: WelcomeView(
-                access: access, settings: settings, onAllow: { [weak self] in self?.requestAccess() },
+                access: access, settings: settings,
+                onOpen: { [weak self] in self?.welcomeWindow?.close(); self?.showFromMenu() }, onAllow: { [weak self] in self?.requestAccess() },
                 onClose: { [weak self] in self?.welcomeWindow?.close() })))
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
@@ -140,7 +169,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.delegate = self
         panel.contentView = NSHostingView(rootView: HistoryView(
-            store: store, state: state, settings: settings, onSettings: { [weak self] in self?.showSettings() },
+            store: store, state: state, settings: settings, access: access,
+            onAutoPaste: { [weak self] in self?.showAutoPaste() }, onSettings: { [weak self] in self?.showSettings() },
             onPin: { [weak self] in self?.pin($0) }, onDelete: { [weak self] in self?.delete($0) },
             onPick: { [weak self] in self?.pick($0) }))
     }
@@ -167,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc func showSettings() {
         panel.orderOut(nil)
         if settingsWindow == nil {
-            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(settings: settings)))
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(settings: settings, access: access, onAutoPaste: { [weak self] in self?.showAutoPaste() })))
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.delegate = self
@@ -266,14 +296,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             i.state = on ? .on : .off
             menu.addItem(i)
         }
-        let double = AXIsProcessTrusted() ? settings.config.doubleTap.map { L("double", "çift") + " \($0.symbol)" } : nil
+        let double = settings.config.doubleTap.map { L("double", "çift") + " \($0.symbol)" }
         let hint = double ?? settings.config.hotKey?.label
         add(L("Show History", "Geçmişi Göster") + (hint.map { "  (\($0))" } ?? ""), #selector(showFromMenu))
         add(L("Settings…", "Ayarlar…"), #selector(showSettings))
         menu.addItem(.separator())
         add(L("Pause Recording", "Kaydı Duraklat"), #selector(togglePause), on: store.paused)
         add(L("Open at Login", "Oturum Açılınca Başlat"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
-        if !AXIsProcessTrusted() { add(L("Allow Double Tap and Auto-Paste…", "Çift Basış ve Otomatik Yapıştırma İzni Ver…"), #selector(showWelcome)) }
+        if !AXIsProcessTrusted() { add(L("Paste Automatically…", "Otomatik Yapıştır…"), #selector(showAutoPaste)) }
         menu.addItem(.separator())
         add(L("Clear History (keeps pinned)…", "Geçmişi Temizle (sabitlenenler kalır)…"), #selector(clear))
         add(L("Delete All History…", "Tüm Geçmişi Sil…"), #selector(deleteAll))

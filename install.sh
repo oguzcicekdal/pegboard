@@ -42,7 +42,7 @@ main() {
   rm -rf "$DEST/Pegboard.app"
   mv "$NEW" "$DEST/Pegboard.app"
   open "$DEST/Pegboard.app"
-  say "Pegboard is installed and open. Look for it in the menu bar." "Pegboard kuruldu ve açıldı. Menü çubuğunda bulabilirsin."
+  say "Pegboard is installed and open. Press Command twice to see what you copy." "Pegboard kuruldu ve açıldı. Kopyaladıklarını görmek için Command tuşuna iki kez bas."
 }
 
 say() { case "${LANG:-}" in tr*) echo "$2" ;; *) echo "$1" ;; esac; }

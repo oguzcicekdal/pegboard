@@ -6,9 +6,19 @@
 
 **Free, open-source, lightweight clipboard manager for macOS. Private and offline.**
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download.png" height="56" alt="Download for macOS"></a>
+### Install with one line
 
-macOS 13 or later · Apple silicon and Intel · [First launch](#install)
+Open **Terminal**, paste this and press Return. That's it: no permissions, no settings.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.sh | sh
+```
+
+<sub>Prefer a regular download? It takes [a few more steps](#with-the-disk-image).</sub>
+
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download.png" height="40" alt="Download for macOS"></a>
+
+macOS 13 or later · Apple silicon and Intel
 
 [![Version](https://img.shields.io/github/v/release/oguzcicekdal/pegboard?label=version&color=ffcc00)](https://github.com/oguzcicekdal/pegboard/releases/latest)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-1a1a1a)
@@ -39,13 +49,7 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 
 ### With one command
 
-Open **Terminal**, paste this line and press Return:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.sh | sh
-```
-
-It downloads the latest version, checks its signature, installs it and opens it, without the macOS warning described below. Then click **Allow Access…** in the welcome window and turn on Pegboard. Run the same line again to update. You can read [the script](install.sh) first.
+Use the line [at the top](#install-with-one-line). It downloads the latest version, checks its signature, installs it and opens it, without the macOS warning described below. Run the same line again to update. You can read [the script](install.sh) first.
 
 ### With the disk image
 
@@ -56,9 +60,6 @@ It downloads the latest version, checks its signature, installs it and opens it,
    <img src="Resources/open-anyway.png" width="600" alt="Click Done, then click Open Anyway at the bottom of Privacy & Security">
 
 4. Click **Install**. Pegboard copies itself to Applications, opens and ejects the disk image. You can also drag it to **Applications** yourself; in that case the warning also has a **Move to Trash** button, so be sure to click **Done**.
-5. In the welcome window, click **Allow Access…** and turn on Pegboard under **Accessibility**. This lets it open with a double tap and paste automatically.
-
-Pegboard runs in the menu bar and has no Dock icon. Without the Accessibility permission, open history with ⌃⌘V and paste the selected item with ⌘V.
 
 To update, quit Pegboard, then download the new version and install it the same way. Your history and settings are kept. macOS may ask you to click **Open Anyway** again.
 
@@ -70,15 +71,21 @@ brew trust --cask oguzcicekdal/pegboard/pegboard
 brew install --cask oguzcicekdal/pegboard/pegboard
 ```
 
-Then open Pegboard from Applications and follow steps 3 and 5 above. To update, run `brew upgrade --cask pegboard`.
+Then open Pegboard from Applications and follow step 3 above. To update, run `brew upgrade --cask pegboard`.
+
+## Use
+
+Pegboard runs in the menu bar and has no Dock icon. Press ⌘ twice, or ⌃⌘V, pick an item with Return and paste it with ⌘V.
+
+**Paste automatically (optional):** Pegboard can press ⌘V for you. Click **Auto-paste…** in the history window or **Turn On…** in Settings, and allow Pegboard under **Accessibility**. macOS requires this permission for apps that press keys for you.
 
 ## Shortcuts
 
 | Action | Default |
 |---|---|
 | Show or hide history | Double ⌘, or ⌃⌘V |
-| Paste selected item | Return |
-| Paste one of the first nine items | ⌘1–9 |
+| Copy selected item, or paste it if automatic paste is on | Return |
+| Do the same with one of the first nine items | ⌘1–9 |
 | Pin or unpin | ⌘P |
 | Delete | ⌘⌫ |
 | Open settings (from history) | ⌘, |

@@ -11,6 +11,7 @@ let paper = NSColor(srgbRed: 0.96, green: 0.96, blue: 0.95, alpha: 1)
 let ink = NSColor(srgbRed: 0.1, green: 0.1, blue: 0.1, alpha: 1)
 let yellow = NSColor(srgbRed: 1, green: 0.8, blue: 0, alpha: 1)
 let link = "https://www.swift.org/documentation/"
+let granted: Access = { let a = Access(); a.trusted = true; return a }()
 
 func bitmap(_ size: NSSize, scale: CGFloat, _ draw: () -> Void) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
@@ -90,7 +91,7 @@ final class Demo {
         ]
         try! JSONEncoder().encode(clips).write(to: dir.appendingPathComponent("history.json"))
         let store = Store(pasteboard: NSPasteboard(name: .init("pegboard-media")), dir: dir, vault: Vault(key: SymmetricKey(size: .bits256)))
-        host = NSHostingView(rootView: HistoryView(store: store, state: state, settings: Settings(), onSettings: {},
+        host = NSHostingView(rootView: HistoryView(store: store, state: state, settings: Settings(), access: granted, onAutoPaste: {}, onSettings: {},
                                                    onPin: { _ in }, onDelete: { _ in }, onPick: { _ in }))
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 460), styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: .darkAqua)
@@ -267,15 +268,15 @@ func makeOpenAnyway(_ name: String) {
 
 func makeSettings(_ name: String) {
     let defaults = UserDefaults(suiteName: "pegboard-media")!
-    let size = NSSize(width: 440, height: 690)
-    let host = NSHostingView(rootView: SettingsView(settings: Settings(defaults: defaults))
+    let size = NSSize(width: 440, height: 740)
+    let host = NSHostingView(rootView: SettingsView(settings: Settings(defaults: defaults), access: granted)
         .background(Color(nsColor: .windowBackgroundColor)).clipShape(RoundedRectangle(cornerRadius: 14)))
     let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
     w.appearance = NSAppearance(named: .darkAqua)
     w.isOpaque = false; w.backgroundColor = .clear
     w.contentView = host
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 880, pixelsHigh: 1380, bitsPerSample: 8, samplesPerPixel: 4,
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 880, pixelsHigh: 1480, bitsPerSample: 8, samplesPerPixel: 4,
                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     rep.size = size
     host.cacheDisplay(in: host.bounds, to: rep)

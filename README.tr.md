@@ -6,9 +6,19 @@
 
 **macOS için ücretsiz, açık kaynaklı ve hafif pano yöneticisi. Gizli ve çevrimdışı.**
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download-tr.png" height="56" alt="macOS için indir"></a>
+### Tek satırla kur
 
-macOS 13 veya üstü · Apple silicon ve Intel · [İlk açılış](#kurulum)
+**Terminal**'i aç, bunu yapıştır ve Return'e bas. Hepsi bu: izin yok, ayar yok.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.sh | sh
+```
+
+<sub>Dosya olarak indirmek istersen [birkaç adım daha](#disk-görüntüsüyle) gerekir.</sub>
+
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download-tr.png" height="40" alt="macOS için indir"></a>
+
+macOS 13 veya üstü · Apple silicon ve Intel
 
 [![Sürüm](https://img.shields.io/github/v/release/oguzcicekdal/pegboard?label=s%C3%BCr%C3%BCm&color=ffcc00)](https://github.com/oguzcicekdal/pegboard/releases/latest)
 ![macOS 13+](https://img.shields.io/badge/macOS-13%2B-1a1a1a)
@@ -37,13 +47,7 @@ macOS 13 veya üstü gerekir; Apple silicon ve Intel Mac'lerde çalışır.
 
 ### Tek komutla
 
-**Terminal**'i aç, bu satırı yapıştır ve Return'e bas:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.sh | sh
-```
-
-Son sürümü indirir, imzasını denetler, kurar ve açar. Aşağıda anlatılan macOS uyarısı çıkmaz. Sonra karşılama penceresinde **İzin Ver…** düğmesine tıkla ve Pegboard'u aç. Güncellemek için aynı satırı yeniden çalıştır. İstersen önce [betiği](install.sh) okuyabilirsin.
+[En üstteki](#tek-satırla-kur) satırı kullan. Son sürümü indirir, imzasını denetler, kurar ve açar. Aşağıda anlatılan macOS uyarısı çıkmaz. Güncellemek için aynı satırı yeniden çalıştır. İstersen önce [betiği](install.sh) okuyabilirsin.
 
 ### Disk görüntüsüyle
 
@@ -54,11 +58,6 @@ Son sürümü indirir, imzasını denetler, kurar ve açar. Aşağıda anlatıla
    <img src="Resources/open-anyway-tr.png" width="600" alt="Bitti'ye bas, sonra Gizlilik ve Güvenlik sayfasının en altında Yine de Aç'a tıkla">
 
 4. **Install** (Kur) düğmesine tıkla. Pegboard kendini Uygulamalar klasörüne kopyalar, açılır ve diski çıkarır. İstersen **Applications** klasörüne kendin de sürükleyebilirsin; o zaman uyarıda **Çöp Sepeti'ne Taşı** düğmesi de çıkar, ona değil **Bitti**'ye bas.
-5. Karşılama penceresi açılır. Dili oradan Türkçe yapabilirsin. **İzin Ver…** düğmesine tıkla ve **Erişilebilirlik** listesinde Pegboard'u aç. Çift basışla açılması ve otomatik yapıştırma için gereklidir.
-
-Pegboard menü çubuğunda çalışır, Dock'ta simgesi yoktur. Erişilebilirlik izni vermezsen geçmişi ⌃⌘V ile açıp seçtiğin öğeyi ⌘V ile yapıştırabilirsin.
-
-Arayüz dilini sonradan değiştirmek için menü çubuğu simgesinden **Settings… > Language** yolunu izle.
 
 Güncellemek için Pegboard'dan çık, yeni sürümü indir ve aynı şekilde kur. Geçmişin ve ayarların korunur. macOS yeniden **Yine de Aç**'a tıklamanı isteyebilir.
 
@@ -70,15 +69,23 @@ brew trust --cask oguzcicekdal/pegboard/pegboard
 brew install --cask oguzcicekdal/pegboard/pegboard
 ```
 
-Ardından Pegboard'u Uygulamalar klasöründen aç, yukarıdaki 3. ve 5. adımları izle. Güncellemek için: `brew upgrade --cask pegboard`.
+Ardından Pegboard'u Uygulamalar klasöründen aç, yukarıdaki 3. adımı izle. Güncellemek için: `brew upgrade --cask pegboard`.
+
+## Kullanım
+
+Pegboard menü çubuğunda çalışır, Dock'ta simgesi yoktur. ⌘ tuşuna iki kez ya da ⌃⌘V bas, Return ile bir öğe seç ve ⌘V ile yapıştır.
+
+Arayüzü karşılama penceresinden ya da **Settings… > Language** bölümünden Türkçe yapabilirsin.
+
+**Otomatik yapıştırma (isteğe bağlı):** Pegboard senin yerine ⌘V'ye basabilir. Geçmiş penceresinde **Otomatik yapıştır…** ya da Ayarlar'da **Aç…** düğmesine tıkla ve **Erişilebilirlik** listesinde Pegboard'a izin ver. macOS, senin yerine tuşa basan uygulamalardan bu izni ister.
 
 ## Kısayollar
 
 | İşlem | Varsayılan |
 |---|---|
 | Geçmişi aç veya kapat | Çift ⌘ ya da ⌃⌘V |
-| Seçili öğeyi yapıştır | Return |
-| İlk dokuz öğeden birini yapıştır | ⌘1–9 |
+| Seçili öğeyi kopyala; otomatik yapıştırma açıksa yapıştır | Return |
+| Aynısını ilk dokuz öğeden biriyle yap | ⌘1–9 |
 | Sabitle veya sabitlemeyi kaldır | ⌘P |
 | Sil | ⌘⌫ |
 | Ayarları aç (geçmiş açıkken) | ⌘, |

@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @ObservedObject var settings: Settings
+    @ObservedObject var access: Access
+    var onAutoPaste: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -16,6 +18,11 @@ struct SettingsView: View {
                     }
                     Picker(L("Storage limit", "Disk sınırı"), selection: Binding(get: { settings.sizeMB }, set: settings.setSize)) {
                         ForEach(Settings.sizes, id: \.self) { Text($0 < 1000 ? "\($0) MB" : "\($0 / 1000) GB").tag($0) }
+                    }
+                }
+                Section {
+                    LabeledContent(L("Paste automatically", "Otomatik yapıştır")) {
+                        if access.trusted { Text(L("On", "Açık")) } else { Button(L("Turn On…", "Aç…"), action: onAutoPaste) }
                     }
                 }
                 Section(L("Show / hide history", "Geçmişi aç / kapat")) {
@@ -55,7 +62,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
-        .frame(width: 440, height: 690)
+        .frame(width: 440, height: 740)
     }
 
     private func ignoredRow(_ id: String) -> some View {
