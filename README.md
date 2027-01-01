@@ -6,7 +6,7 @@
 
 **Free, open-source, lightweight clipboard manager for macOS. Private and offline.**
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.1.0/Pegboard-1.1.0.dmg"><img src="Resources/download.png" height="56" alt="Download for macOS"></a>
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg"><img src="Resources/download.png" height="56" alt="Download for macOS"></a>
 
 macOS 13 or later · Apple silicon and Intel · [First launch](#install)
 
@@ -37,7 +37,7 @@ A small clipboard history app for macOS. It lives in the menu bar, keeps what yo
 
 Requires macOS 13 or later, on Apple silicon or Intel.
 
-1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.1.0/Pegboard-1.1.0.dmg).
+1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg).
 2. Open it and drag **Pegboard** to **Applications**.
 3. Open Pegboard. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 4. Allow Pegboard in **System Settings > Privacy & Security > Accessibility**. This lets it open with a double tap and paste automatically.

@@ -6,7 +6,7 @@
 
 **macOS için ücretsiz, açık kaynaklı ve hafif pano yöneticisi. Gizli ve çevrimdışı.**
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.1.0/Pegboard-1.1.0.dmg"><img src="Resources/download-tr.png" height="56" alt="macOS için indir"></a>
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg"><img src="Resources/download-tr.png" height="56" alt="macOS için indir"></a>
 
 macOS 13 veya üstü · Apple silicon ve Intel · [İlk açılış](#kurulum)
 
@@ -35,7 +35,7 @@ macOS için küçük bir pano geçmişi uygulaması. Menü çubuğunda durur, ko
 
 macOS 13 veya üstü gerekir; Apple silicon ve Intel Mac'lerde çalışır.
 
-1. [Pegboard'u indir](https://github.com/oguzcicekdal/pegboard/releases/download/v1.1.0/Pegboard-1.1.0.dmg).
+1. [Pegboard'u indir](https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg).
 2. Dosyayı aç ve **Pegboard**'u **Applications** (Uygulamalar) klasörüne sürükle.
 3. Pegboard'u aç. Uygulama Apple tarafından onaylanmadığı (notarization) için macOS ilk açılışta engeller. **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde aşağı kaydırıp **Yine de Aç**'a tıkla.
 4. **Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik** bölümünde Pegboard'a izin ver. Çift basışla açılması ve otomatik yapıştırma için gereklidir.
