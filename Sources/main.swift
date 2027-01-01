@@ -1,0 +1,247 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+
+final class KeyPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
+    let store = Store(dir: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Pegboard"))
+    let state = PanelState()
+    let settings = Settings()
+    var settingsWindow: NSWindow?
+    var status: NSStatusItem!
+    var panel: KeyPanel!
+    var doubleTap = DoubleTap()
+    var globalMonitor: Any?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        makePanel()
+        makeEditMenu()
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        status.button?.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Pegboard")
+        let menu = NSMenu()
+        menu.delegate = self
+        status.menu = menu
+        Keys.onHotKey { [weak self] in self?.toggle() }
+        settings.applyHotKey = Keys.setHotKey
+        settings.onLanguageChange = { [weak self] in self?.updateSettingsTitle() }
+        settings.start()
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self else { return e }
+            if self.settings.recording != nil { self.settings.record(Shortcut(e)); return nil }
+            guard self.panel.isKeyWindow else { return e }
+            return self.handle(e) ? nil : e
+        }
+        NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] e in
+            self?.flagsChanged(e)
+            return e
+        }
+        watchCommandKey()
+        store.start()
+    }
+
+    // MARK: Çift basış
+
+    /// Diğer uygulamalardayken değiştirici tuşları görmek Erişilebilirlik izni ister; izin gelene kadar bekler.
+    func watchCommandKey() {
+        if AXIsProcessTrusted() { installGlobalMonitor(); return }
+        askAccessOnce()
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
+            guard AXIsProcessTrusted() else { return }
+            t.invalidate()
+            self?.installGlobalMonitor()
+        }
+    }
+
+    func installGlobalMonitor() {
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] in self?.flagsChanged($0) }
+    }
+
+    func flagsChanged(_ e: NSEvent) {
+        guard settings.recording == nil else { return }
+        doubleTap.key = settings.config.doubleTap?.flag
+        if doubleTap.feed(e.modifierFlags, time: e.timestamp, activity: DoubleTap.currentActivity()) { toggle() }
+    }
+
+    func askAccessOnce() {
+        guard !UserDefaults.standard.bool(forKey: "askedAX") else { return }
+        UserDefaults.standard.set(true, forKey: "askedAX")
+        requestAccess()
+    }
+
+    // MARK: Panel
+
+    func makePanel() {
+        panel = KeyPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: 460),
+                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .floating
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.isMovableByWindowBackground = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.delegate = self
+        panel.contentView = NSHostingView(rootView: HistoryView(
+            store: store, state: state, settings: settings, onSettings: { [weak self] in self?.showSettings() },
+            onPick: { [weak self] in self?.pick($0) }))
+    }
+
+    @objc func toggle() {
+        if panel.isVisible { panel.orderOut(nil); return }
+        store.poll()
+        state.query = ""
+        state.selection = 0
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+        if let f = screen?.visibleFrame {
+            panel.setFrameOrigin(NSPoint(x: f.midX - panel.frame.width / 2, y: f.midY - panel.frame.height / 2 + 60))
+        }
+        panel.makeKeyAndOrderFront(nil)
+        state.opened += 1
+    }
+
+    func windowDidResignKey(_ n: Notification) {
+        if n.object as? NSWindow === panel { panel.orderOut(nil) } else { settings.cancelRecording() }
+    }
+
+    @objc func showSettings() {
+        panel.orderOut(nil)
+        if settingsWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(settings: settings)))
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.delegate = self
+            w.center()
+            settingsWindow = w
+            updateSettingsTitle()
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func updateSettingsTitle() { settingsWindow?.title = L("Pegboard Settings", "Pegboard Ayarları") }
+
+    func handle(_ e: NSEvent) -> Bool {
+        // Bileşik karakter yazımı sürerken karışma.
+        if let tv = panel.firstResponder as? NSTextView, tv.hasMarkedText() { return false }
+        let items = store.search(state.query)
+        let current = items.indices.contains(state.selection) ? items[state.selection] : nil
+        let pressed = Shortcut(e)
+        if pressed == settings.config.pin {
+            if let current {
+                store.togglePin(current)
+                state.selection = store.search(state.query).firstIndex { $0.id == current.id } ?? 0
+            }
+            return true
+        }
+        if pressed == settings.config.delete {
+            if let current {
+                store.delete(current)
+                state.selection = max(0, min(state.selection, items.count - 2))
+            }
+            return true
+        }
+        switch e.keyCode {
+        case 53: panel.orderOut(nil); return true
+        case 125: state.selection = min(state.selection + 1, max(items.count - 1, 0)); return true
+        case 126: state.selection = max(state.selection - 1, 0); return true
+        case 36, 76: if let current { pick(current) }; return true
+        default: break
+        }
+        guard let ch = e.charactersIgnoringModifiers else { return false }
+        if pressed.flags == .command, ch == "," { showSettings(); return true }
+        if pressed.flags == settings.config.quick.flag, let n = Int(ch), (1...9).contains(n) {
+            if items.indices.contains(n - 1) { pick(items[n - 1]) }
+            return true
+        }
+        return false
+    }
+
+    func pick(_ clip: Clip) {
+        panel.orderOut(nil)
+        guard store.copy(clip) else { NSSound.beep(); return }
+        guard AXIsProcessTrusted() else {
+            // İzin yoksa öğe panoda kalır, ⌘V ile yapıştırılır. İzni yalnızca bir kez sor.
+            askAccessOnce()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { Keys.sendPaste() }
+    }
+
+    // MARK: Menü
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        func add(_ title: String, _ sel: Selector?, on: Bool = false) {
+            let i = NSMenuItem(title: title, action: sel, keyEquivalent: "")
+            i.target = self
+            i.state = on ? .on : .off
+            menu.addItem(i)
+        }
+        let double = AXIsProcessTrusted() ? settings.config.doubleTap.map { L("double", "çift") + " \($0.symbol)" } : nil
+        let hint = double ?? settings.config.hotKey?.label
+        add(L("Show History", "Geçmişi Göster") + (hint.map { "  (\($0))" } ?? ""), #selector(showFromMenu))
+        add(L("Settings…", "Ayarlar…"), #selector(showSettings))
+        menu.addItem(.separator())
+        add(L("Pause Recording", "Kaydı Duraklat"), #selector(togglePause), on: store.paused)
+        add(L("Open at Login", "Oturum Açılınca Başlat"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
+        if !AXIsProcessTrusted() { add(L("Allow Double Tap and Auto-Paste…", "Çift Basış ve Otomatik Yapıştırma İzni Ver…"), #selector(requestAccess)) }
+        menu.addItem(.separator())
+        add(L("Clear History (keeps pinned)…", "Geçmişi Temizle (sabitlenenler kalır)…"), #selector(clear))
+        add(L("Quit Pegboard", "Pegboard'dan Çık"), #selector(quit))
+    }
+
+    @objc func showFromMenu() { DispatchQueue.main.async { if !self.panel.isVisible { self.toggle() } } }
+    @objc func togglePause() { store.poll(); store.paused.toggle() }
+    @objc func quit() { NSApp.terminate(nil) }
+
+    @objc func requestAccess() {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    }
+
+    @objc func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            else { try SMAppService.mainApp.register() }
+        } catch {
+            NSApp.activate(ignoringOtherApps: true)
+            NSAlert(error: error).runModal()
+        }
+    }
+
+    @objc func clear() {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = L("Clear history?", "Geçmiş temizlensin mi?")
+        a.informativeText = L("All unpinned items will be permanently deleted.", "Sabitlenmemiş tüm öğeler kalıcı olarak silinir.")
+        a.addButton(withTitle: L("Clear", "Temizle"))
+        a.addButton(withTitle: L("Cancel", "Vazgeç"))
+        if a.runModal() == .alertFirstButtonReturn { store.clearUnpinned() }
+    }
+
+    /// Arama kutusunda ⌘A/⌘C/⌘V çalışsın diye görünmeyen Düzen menüsü.
+    func makeEditMenu() {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let holder = NSMenuItem()
+        holder.submenu = edit
+        let main = NSMenu()
+        main.addItem(NSMenuItem())
+        main.addItem(holder)
+        NSApp.mainMenu = main
+    }
+}
+
+let delegate = AppDelegate()
+NSApplication.shared.delegate = delegate
+NSApp.setActivationPolicy(.accessory)
+NSApp.run()

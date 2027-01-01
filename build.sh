@@ -1,0 +1,39 @@
+#!/bin/zsh
+# Kullanım: ./build.sh          -> build/Pegboard.app
+#           ./build.sh install  -> ~/Applications/Pegboard.app olarak kurar
+#           ./build.sh test     -> testleri çalıştırır
+set -euo pipefail
+cd "${0:A:h}"
+mkdir -p build
+if [[ "${1:-}" == test ]]; then
+  swiftc Sources/Store.swift Sources/HistoryView.swift Sources/DoubleTap.swift Sources/Keys.swift \
+    Sources/Language.swift Sources/Settings.swift Sources/SettingsView.swift Tests/main.swift -o build/tests
+  T="${2:-$(mktemp -d)}"; build/tests "$T"; exit
+fi
+APP=build/Pegboard.app
+rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS"
+swiftc -O -target "$(uname -m)-apple-macos13.0" Sources/*.swift -o "$APP/Contents/MacOS/Pegboard"
+cat > "$APP/Contents/Info.plist" <<'P'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>local.pegboard.clipboard</string>
+<key>CFBundleName</key><string>Pegboard</string>
+<key>CFBundleExecutable</key><string>Pegboard</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>tr</string></array>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>LSUIElement</key><true/>
+</dict></plist>
+P
+codesign --force --sign - "$APP"
+if [[ "${1:-}" == install ]]; then
+  mkdir -p ~/Applications; rm -rf ~/Applications/Pegboard.app; cp -R "$APP" ~/Applications/
+  # Yeni derlemenin imzası değiştiği için eski Erişilebilirlik izni geçersizdir; yeniden sorulsun.
+  tccutil reset Accessibility local.pegboard.clipboard >/dev/null || true
+  defaults delete local.pegboard.clipboard askedAX 2>/dev/null || true
+  echo "Kuruldu: ~/Applications/Pegboard.app"
+fi
