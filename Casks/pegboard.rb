@@ -1,6 +1,6 @@
 cask "pegboard" do
-  version "1.2.0"
-  sha256 "aa2f4f2d2b4130fa9554e38e42b666297a3ccc73cabd45acd549329c6aa3745b"
+  version "1.3.0"
+  sha256 "b12ffd909536a934b47b2f759d067555ead0b523fe72e1a691ed78654231cbe6"
 
   url "https://github.com/oguzcicekdal/pegboard/releases/download/v#{version}/Pegboard-#{version}.dmg"
   name "Pegboard"

@@ -6,7 +6,7 @@
 
 **Free, open-source, lightweight clipboard manager for macOS. Private and offline.**
 
-<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg"><img src="Resources/download.png" height="56" alt="Download for macOS"></a>
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg"><img src="Resources/download.png" height="56" alt="Download for macOS"></a>
 
 macOS 13 or later · Apple silicon and Intel · [First launch](#install)
 
@@ -49,7 +49,7 @@ It downloads the latest version, checks its signature, installs it and opens it,
 
 ### With the disk image
 
-1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg).
+1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg).
 2. Open the file and double-click **Pegboard**.
 3. The app is not notarized by Apple, so macOS blocks it the first time. Click **Done**, not **Move to Trash**. Then go to **System Settings > Privacy & Security**, scroll to the bottom and click **Open Anyway**.
 
