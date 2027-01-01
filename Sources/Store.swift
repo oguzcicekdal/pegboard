@@ -12,9 +12,12 @@ struct Clip: Codable, Identifiable, Equatable {
     var date = Date()
     var app: String?
     var pinned = false
+    /// Görselin boyutu; metinde kullanılmaz.
+    var imageBytes: Int?
+    var bytes: Int { imageBytes ?? text.utf8.count }
 }
 
-/// Panoyu izler, geçmişi bellekte ve diskte tutar.
+/// Panoyu izler, geçmişi bellekte ve şifreli olarak diskte tutar.
 final class Store: ObservableObject {
     static let maxTextBytes = 2_000_000
     static let maxImageBytes = 25_000_000
@@ -28,6 +31,8 @@ final class Store: ObservableObject {
     @Published var paused = false
     /// Tutulacak sabitlenmemiş öğe sayısı; fazlası sonraki kayıtta silinir.
     var maxItems = 300
+    /// Sabitlenmemiş öğelerin toplam boyut sınırı; aşılınca en eskiler silinir.
+    var maxBytes = 500_000_000
     /// Kopyalananları kaydedilmeyecek uygulamaların kimlikleri.
     var ignoredApps: Set<String> = []
     /// Öndeki uygulama; testlerde değiştirilir.
@@ -41,10 +46,16 @@ final class Store: ObservableObject {
     private var lastChange: Int
     private var timer: Timer?
     private let thumbs = NSCache<NSString, NSImage>()
-    private var indexURL: URL { dir.appendingPathComponent("history.json") }
+    private var indexURL: URL { dir.appendingPathComponent("history.enc") }
+    /// 1.1.0 ve öncesinin şifresiz dosyası; ilk açılışta şifrelenip silinir.
+    private var legacyURL: URL { dir.appendingPathComponent("history.json") }
+    /// nil ise diske dokunulmaz, geçmiş yalnızca bellekte kalır.
+    private var vault: Vault?
+    var savesToDisk: Bool { vault != nil }
 
-    init(pasteboard: NSPasteboard = .general, dir: URL) {
+    init(pasteboard: NSPasteboard = .general, dir: URL, vault: Vault?) {
         self.pasteboard = pasteboard
+        self.vault = vault
         self.dir = dir
         lastChange = pasteboard.changeCount
         try? FileManager.default.createDirectory(
@@ -85,12 +96,12 @@ final class Store: ObservableObject {
             add(Clip(kind: .text, text: s, hash: digest(Data(s.utf8)), app: app))
         } else if let png = imagePNG(), png.count <= Self.maxImageBytes {
             let h = digest(png)
-            let name = h + ".png"
-            let url = dir.appendingPathComponent(name)
-            if !FileManager.default.fileExists(atPath: url.path) {
-                do { try write(png, to: url) } catch { NSLog("Pegboard: could not write image: \(error)"); return }
+            var name = clips.first { $0.hash == h }?.imageFile
+            if name == nil {
+                guard vault != nil else { return }
+                do { name = try writeImage(png) } catch { NSLog("Pegboard: could not write image: \(error)"); return }
             }
-            add(Clip(kind: .image, imageFile: name, hash: h, app: app))
+            add(Clip(kind: .image, imageFile: name, hash: h, app: app, imageBytes: png.count))
         }
     }
 
@@ -120,8 +131,7 @@ final class Store: ObservableObject {
         case .text: objects = [clip.text as NSString]
         case .files: objects = clip.text.split(separator: "\n").map { NSURL(fileURLWithPath: String($0)) }
         case .image:
-            guard let f = clip.imageFile,
-                  let data = try? Data(contentsOf: dir.appendingPathComponent(f)) else { return false }
+            guard let data = imageData(clip) else { return false }
             let item = NSPasteboardItem()
             item.setData(data, forType: .png)
             if let tiff = NSBitmapImageRep(data: data)?.tiffRepresentation { item.setData(tiff, forType: .tiff) }
@@ -148,17 +158,42 @@ final class Store: ObservableObject {
         commit()
     }
 
-    /// Sınır `n` olursa silinecek öğe sayısı.
-    func excess(over n: Int) -> Int { max(0, clips.filter { !$0.pinned }.count - n) }
+    /// Sabitlenmemiş öğelerin toplam boyutu.
+    var usedBytes: Int { clips.filter { !$0.pinned }.reduce(0) { $0 + $1.bytes } }
 
-    func setLimit(_ n: Int) {
-        maxItems = n
-        if excess(over: n) > 0 { commit() }
+    /// Sınırlara sığmayan en eski öğeler. En yeni öğe her zaman kalır.
+    private func overflow(items: Int, bytes: Int) -> Set<UUID> {
+        var total = 0
+        let loose = clips.filter { !$0.pinned }.sorted { $0.date > $1.date }
+        let keep = loose.enumerated().prefix { i, c in
+            total += c.bytes
+            return i == 0 || (i < items && total <= bytes)
+        }.count
+        return Set(loose.dropFirst(keep).map(\.id))
+    }
+
+    /// Sınırlar böyle olursa silinecek öğe sayısı.
+    func excess(items: Int? = nil, bytes: Int? = nil) -> Int { overflow(items: items ?? maxItems, bytes: bytes ?? maxBytes).count }
+
+    func setLimits(items: Int? = nil, bytes: Int? = nil) {
+        maxItems = items ?? maxItems
+        maxBytes = bytes ?? maxBytes
+        if excess() > 0 { commit() }
     }
 
     func clearUnpinned() {
         clips.removeAll { !$0.pinned }
         commit()
+    }
+
+    /// Sabitlenenler ve bozuk dosya yedekleri dahil her şeyi siler.
+    func deleteAll() {
+        clips.removeAll()
+        thumbs.removeAllObjects()
+        commit()
+        for f in files() where f.hasPrefix("history-corrupt-") {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(f))
+        }
     }
 
     func search(_ q: String) -> [Clip] {
@@ -181,7 +216,7 @@ final class Store: ObservableObject {
         if let i = thumbs.object(forKey: f as NSString) { return i }
         let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                      kCGImageSourceThumbnailMaxPixelSize: 400]
-        guard let src = CGImageSourceCreateWithURL(dir.appendingPathComponent(f) as CFURL, nil),
+        guard let data = imageData(clip), let src = CGImageSourceCreateWithData(data as CFData, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
         let img = NSImage(cgImage: cg, size: .zero)
         thumbs.setObject(img, forKey: f as NSString)
@@ -192,8 +227,9 @@ final class Store: ObservableObject {
 
     private func commit() {
         clips.sort { $0.pinned != $1.pinned ? $0.pinned : $0.date > $1.date }
-        let extra = clips.filter { !$0.pinned }.dropFirst(maxItems).map(\.id)
+        let extra = overflow(items: maxItems, bytes: maxBytes)
         if !extra.isEmpty { clips.removeAll { extra.contains($0.id) } }
+        guard vault != nil else { return }
         do { try write(JSONEncoder().encode(clips), to: indexURL) }
         catch { NSLog("Pegboard: could not save history: \(error)"); return }
         removeOrphans()
@@ -201,25 +237,74 @@ final class Store: ObservableObject {
 
     private func removeOrphans() {
         let used = Set(clips.compactMap(\.imageFile))
-        for f in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        where f.hasSuffix(".png") && !used.contains(f) {
+        for f in files() where (f.hasSuffix(".img") || f.hasSuffix(".png")) && !used.contains(f) {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(f))
         }
     }
 
+    private func files() -> [String] { (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] }
+
+    private func imageData(_ clip: Clip) -> Data? {
+        guard let vault, let f = clip.imageFile else { return nil }
+        return try? vault.open(Data(contentsOf: dir.appendingPathComponent(f)))
+    }
+
+    /// Dosya adı rastgeledir; içeriğin özeti adından anlaşılmasın.
+    private func writeImage(_ png: Data) throws -> String {
+        let name = UUID().uuidString + ".img"
+        try write(png, to: dir.appendingPathComponent(name))
+        return name
+    }
+
+    /// Şifreleyerek yazar.
     private func write(_ data: Data, to url: URL) throws {
-        try data.write(to: url, options: .atomic)
+        guard let vault else { throw CocoaError(.fileWriteNoPermission) }
+        try vault.seal(data).write(to: url, options: .atomic)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: indexURL) else { return }
-        do { clips = try JSONDecoder().decode([Clip].self, from: data) }
-        catch {
-            // Bozuk dosyanın üzerine yazma, kenara al.
-            let bak = dir.appendingPathComponent("history-corrupt-\(Int(Date().timeIntervalSince1970)).json")
-            try? FileManager.default.moveItem(at: indexURL, to: bak)
+        guard let vault else { return }
+        guard FileManager.default.fileExists(atPath: indexURL.path) else { migrate(); return }
+        do {
+            clips = try JSONDecoder().decode([Clip].self, from: vault.open(Data(contentsOf: indexURL)))
+            // Önceki geçiş silme adımında kesildiyse şifresiz kopyalar kalmasın.
+            if FileManager.default.fileExists(atPath: legacyURL.path) { removeLegacy() }
+        } catch { setAside(indexURL) }
+    }
+
+    /// Bozuk dosyanın üzerine yazma, kenara al.
+    private func setAside(_ url: URL) {
+        let bak = dir.appendingPathComponent("history-corrupt-\(Int(Date().timeIntervalSince1970)).\(url.pathExtension)")
+        try? FileManager.default.moveItem(at: url, to: bak)
+    }
+
+    /// Şifresiz geçmişi şifreler. Eski dosyalar ancak yenileri yazıldıktan sonra silinir.
+    private func migrate() {
+        guard let data = try? Data(contentsOf: legacyURL) else { return }
+        guard let old = try? JSONDecoder().decode([Clip].self, from: data) else { setAside(legacyURL); return }
+        do {
+            let new: [Clip] = try old.compactMap { c in
+                guard c.kind == .image else { return c }
+                guard let f = c.imageFile, let png = try? Data(contentsOf: dir.appendingPathComponent(f)) else { return nil }
+                var c = c
+                c.imageFile = try writeImage(png)
+                c.imageBytes = png.count
+                return c
+            }
+            try write(JSONEncoder().encode(new), to: indexURL)
+            clips = new
+            removeLegacy()
+        } catch {
+            // Eski geçmiş olduğu gibi kalır; sonraki açılışta yeniden denenir.
+            NSLog("Pegboard: could not encrypt history: \(error)")
+            vault = nil
         }
+    }
+
+    private func removeLegacy() {
+        try? FileManager.default.removeItem(at: legacyURL)
+        removeOrphans()
     }
 
     private func digest(_ d: Data) -> String {

@@ -43,6 +43,9 @@ enum Keys {
         return Language.current == .en && c == "ı" ? c : c.uppercased(with: Language.current.locale)
     }
 
+    /// ⌘V yalnızca geçmiş açıldığında önde olan uygulamaya gider; arada başka uygulama öne geçtiyse gönderilmez.
+    static func canPaste(into target: pid_t?, frontmost: pid_t?) -> Bool { target != nil && target == frontmost }
+
     static func sendPaste() {
         let src = CGEventSource(stateID: .combinedSessionState)
         let v = code(for: "v") ?? UInt16(kVK_ANSI_V)

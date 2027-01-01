@@ -1,0 +1,74 @@
+# v1.2.0 gibi bir etiket gönderilince DMG'yi üretir, GitHub Release'i oluşturur,
+# main'deki README bağlantılarını ve Homebrew tarifini günceller.
+# Actions sekmesinden elle çalıştırılırsa yalnızca DMG'yi üretir, yayımlamaz.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check version
+        if: github.ref_type == 'tag'
+        run: |
+          [[ "$GITHUB_REF_NAME" == "v$(cat VERSION)" ]] || { echo "::error::Tag does not match VERSION"; exit 1; }
+          grep -q "^## $(cat VERSION) " CHANGELOG.md || { echo "::error::CHANGELOG.md has no entry for this version"; exit 1; }
+
+      - run: ./build.sh test
+
+      # Aynı sertifika kullanılmazsa kullanıcıların Erişilebilirlik ve Anahtar Zinciri izinleri her güncellemede sıfırlanır.
+      - name: Import signing certificate
+        env:
+          P12: ${{ secrets.SIGNING_P12 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          [[ -n "$P12" ]] || { echo "::error::Add the SIGNING_P12 and SIGNING_P12_PASSWORD secrets first"; exit 1; }
+          K="$RUNNER_TEMP/signing.keychain-db"; KP=$(uuidgen)
+          security create-keychain -p "$KP" "$K"
+          security set-keychain-settings "$K"
+          security unlock-keychain -p "$KP" "$K"
+          base64 --decode <<< "$P12" > "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -k "$K" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/signing.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$K" > /dev/null
+          security list-keychains -d user -s "$K" login.keychain-db
+          security find-identity -p codesigning | grep -q "Pegboard Local Signing"
+
+      - run: ./build.sh release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: build/*.dmg
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat VERSION)
+          awk -v v="$V" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" "build/Pegboard-$V.dmg" --verify-tag --title "Pegboard $V" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Update download links and Homebrew cask
+        if: github.ref_type == 'tag'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md README.tr.md Casks/pegboard.rb
+          git commit -m "Point downloads to $GITHUB_REF_NAME"
+          git fetch origin main
+          git rebase origin/main
+          git push origin HEAD:main

@@ -1,5 +1,6 @@
 // Gerçek panoya dokunmaz: ayrı adlı bir pano ve geçici klasör kullanır.
 import AppKit
+import CryptoKit
 import SwiftUI
 
 let tmp = URL(fileURLWithPath: CommandLine.arguments[1])
@@ -11,7 +12,9 @@ func put(_ s: String, _ extra: String? = nil) {
     pb.clearContents(); pb.setString(s, forType: .string)
     if let extra { pb.setString("", forType: .init(extra)) }
 }
-let s = Store(pasteboard: pb, dir: dir)
+// Gerçek Anahtar Zinciri'ne dokunmaz.
+let vault = Vault(key: SymmetricKey(size: .bits256))
+let s = Store(pasteboard: pb, dir: dir, vault: vault)
 put("merhaba dünya"); s.poll()
 put("https://example.com/İstanbul"); s.poll()
 check(s.clips.map(\.text) == ["https://example.com/İstanbul", "merhaba dünya"], "metin yakalanır, yeni üstte")
@@ -48,9 +51,9 @@ check((pb.readObjects(forClasses: [NSURL.self]) as? [URL])?.count == 2, "dosyala
 
 s.togglePin(s.clips.first { $0.text == "merhaba dünya" }!)
 check(s.clips[0].text == "merhaba dünya", "sabitlenen en üstte")
-let again = Store(pasteboard: pb, dir: dir)
+let again = Store(pasteboard: pb, dir: dir, vault: vault)
 check(again.clips == s.clips, "geçmiş diskten geri yüklenir")
-let perm = try! FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent("history.json").path)[.posixPermissions] as! Int
+let perm = try! FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent("history.enc").path)[.posixPermissions] as! Int
 check(perm == 0o600, "geçmiş dosyası yalnızca kullanıcıya açık")
 
 // Çift ⌘: (değiştiriciler, zaman, etkinlik sayacı)
@@ -106,7 +109,7 @@ st.setLanguage(.tr)
 check(Settings(defaults: ud).language == .tr && L("a", "b") == "b", "dil kaydedilir ve uygulanır")
 func shot(_ name: String) {
     let h = NSHostingView(rootView: SettingsView(settings: st).background(Color(nsColor: .windowBackgroundColor)))
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 660), styleMask: .borderless, backing: .buffered, defer: false)
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 690), styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = h
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     let r = h.bitmapImageRepForCachingDisplay(in: h.bounds)!
@@ -131,16 +134,78 @@ try! rep.representation(using: .png, properties: [:])!.write(to: tmp.appendingPa
 
 for i in 0..<310 { put("öğe \(i)"); s.poll() }
 check(s.clips.filter { !$0.pinned }.count == s.maxItems && s.clips[0].pinned, "sınır uygulanır, sabitlenen korunur")
-check(s.excess(over: 30) == 270, "silinecek öğe sayısı")
-s.setLimit(30)
+check(s.excess(items: 30) == 270, "silinecek öğe sayısı")
+s.setLimits(items: 30)
 check(s.clips.count == 31 && s.clips[0].pinned && s.clips[1].text == "öğe 309", "sınır 30: en yeniler ve sabitlenen kalır")
 let one = s.clips[5]; s.delete(one)
-check(s.clips.count == 30 && !s.clips.contains(one) && Store(pasteboard: pb, dir: dir).clips == s.clips, "tek öğe silinir, diskten de")
+check(s.clips.count == 30 && !s.clips.contains(one) && Store(pasteboard: pb, dir: dir, vault: vault).clips == s.clips, "tek öğe silinir, diskten de")
 s.clearUnpinned()
-let pngs = try! FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".png") }
-check(s.clips.count == 1 && pngs.isEmpty, "temizleme görsel dosyalarını da siler")
-try! Data("bozuk".utf8).write(to: dir.appendingPathComponent("history.json"))
-let broken = Store(pasteboard: pb, dir: dir)
+let images = try! FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".img") }
+check(s.clips.count == 1 && images.isEmpty, "temizleme görsel dosyalarını da siler")
+try! Data("bozuk".utf8).write(to: dir.appendingPathComponent("history.enc"))
+let broken = Store(pasteboard: pb, dir: dir, vault: vault)
 check(broken.clips.isEmpty && (try! FileManager.default.contentsOfDirectory(atPath: dir.path)).contains { $0.hasPrefix("history-corrupt") }, "bozuk dosya yedeklenir")
+broken.deleteAll()
+check(!names(dir).contains { $0.hasPrefix("history-corrupt") }, "tümünü silme yedekleri de siler")
+
+// Şifreleme
+func names(_ d: URL) -> [String] { try! FileManager.default.contentsOfDirectory(atPath: d.path) }
+func fresh() -> URL { tmp.appendingPathComponent("store-\(UUID().uuidString)") }
+func putImage(_ side: Int) -> Int {
+    let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                             isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    for i in 0..<r.bytesPerPlane { r.bitmapData![i] = .random(in: 0...255) }
+    let png = r.representation(using: .png, properties: [:])!
+    pb.clearContents(); pb.setData(png, forType: .png); return png.count
+}
+let ed = fresh(), es = Store(pasteboard: pb, dir: ed, vault: vault)
+put("çok-gizli-metin"); es.poll(); _ = putImage(40); es.poll()
+let raw = names(ed).map { try! Data(contentsOf: ed.appendingPathComponent($0)) }
+check(raw.count == 2 && !raw.contains { $0.range(of: Data("gizli".utf8)) != nil || $0.starts(with: [0x89, 0x50, 0x4E, 0x47]) },
+      "diskteki metin ve görsel şifreli")
+let before = names(ed).sorted()
+let locked = Store(pasteboard: pb, dir: ed, vault: nil)
+put("yalnız bellekte"); locked.poll(); locked.deleteAll()
+check(!locked.savesToDisk && names(ed).sorted() == before && Store(pasteboard: pb, dir: ed, vault: vault).clips == es.clips,
+      "anahtar yoksa kayıtlı geçmişe dokunulmaz")
+let wrong = Store(pasteboard: pb, dir: ed, vault: Vault(key: SymmetricKey(size: .bits256)))
+check(wrong.clips.isEmpty && names(ed).contains { $0.hasPrefix("history-corrupt") }, "yanlış anahtarla açılmaz, dosya kenara alınır")
+
+// 1.1.0'ın şifresiz geçmişinden geçiş
+let md = fresh(); try! FileManager.default.createDirectory(at: md, withIntermediateDirectories: true)
+_ = putImage(20); let oldPNG = pb.data(forType: .png)!
+try! oldPNG.write(to: md.appendingPathComponent("abc.png"))
+try! Data("""
+[{"id":"\(UUID().uuidString)","kind":"text","text":"eski metin","hash":"h1","date":2,"pinned":true},
+ {"id":"\(UUID().uuidString)","kind":"image","text":"","imageFile":"abc.png","hash":"abc","date":1,"pinned":false}]
+""".utf8).write(to: md.appendingPathComponent("history.json"))
+let ms = Store(pasteboard: pb, dir: md, vault: vault)
+check(ms.clips.map(\.hash) == ["h1", "abc"] && ms.clips[0].pinned && ms.clips[1].imageBytes == oldPNG.count, "eski geçmiş taşınır")
+check(!names(md).contains { $0.hasSuffix(".json") || $0.hasSuffix(".png") }, "şifresiz dosyalar silinir")
+check(Store(pasteboard: pb, dir: md, vault: vault).clips == ms.clips && ms.copy(ms.clips[1]) && pb.data(forType: .png) == oldPNG, "taşınan görsel açılır")
+ms.deleteAll()
+check(ms.clips.isEmpty && names(md) == ["history.enc"], "tümünü silme sabitlenenleri ve görselleri de siler")
+
+// Boyut sınırı
+let bs = Store(pasteboard: pb, dir: fresh(), vault: vault)
+let size = putImage(60); bs.poll(); bs.togglePin(bs.clips[0])
+for _ in 0..<4 { _ = putImage(60); bs.poll() }
+let limit = size * 5 / 2
+check(bs.excess(bytes: limit) == 2, "boyut sınırını aşan öğeler sayılır")
+let newest = bs.clips[1]; bs.setLimits(bytes: limit)
+check(bs.clips.count == 3 && bs.clips[0].pinned && bs.clips[1] == newest && bs.usedBytes <= limit, "boyut sınırı en eskileri siler, sabitlenen kalır")
+bs.setLimits(bytes: 1)
+check(bs.clips.count == 2 && bs.clips[1] == newest, "en yeni öğe sınırdan büyük olsa da kalır")
+let ud2 = UserDefaults(suiteName: suite)!
+let sz = Settings(defaults: ud2); sz.fitSize(to: 700_000_000)
+check(sz.sizeMB == 1000 && Settings(defaults: ud2).sizeMB == 1000, "ilk boyut sınırı eldeki geçmişi silmez")
+sz.setSize(100); sz.fitSize(to: 700_000_000)
+check(Settings(defaults: ud2).sizeMB == 100, "seçilen boyut sınırı korunur")
+sz.paused = true
+check(Settings(defaults: ud2).paused, "duraklatma kalıcıdır")
+ud2.removePersistentDomain(forName: suite)
+
+check(Keys.canPaste(into: 5, frontmost: 5) && !Keys.canPaste(into: 5, frontmost: 6) && !Keys.canPaste(into: nil, frontmost: nil),
+      "odak değiştiyse yapıştırılmaz")
 pb.releaseGlobally()
 print(failed == 0 ? "HEPSİ GEÇTİ" : "\(failed) HATA"); exit(failed == 0 ? 0 : 1)

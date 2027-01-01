@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.2.0 - 2027-01-01
+
+- History is encrypted on disk with a key kept in your Mac's Keychain. Existing history is encrypted the first time you open this version, and the unencrypted files are deleted
+- Delete all history, including pinned items, from the menu bar menu
+- Storage limit for unpinned items, 500 MB by default (100 MB to 5 GB)
+- Automatic paste is cancelled if another app comes to the front; the item stays on the clipboard
+- Pausing recording now lasts after you reopen the app, and the menu bar icon is dimmed while paused
+- New disk image window that shows how to install
+
 ## 1.1.0 - 2027-01-01
 
 - Choose apps whose copies are never saved

@@ -59,6 +59,9 @@ final class Settings: ObservableObject {
     @Published private(set) var language: Language
     static let limits = [30, 50, 100, 300, 500, 1000]
     @Published private(set) var limit: Int
+    /// Sabitlenmemiş öğelerin toplam boyut sınırı, MB.
+    static let sizes = [100, 250, 500, 1000, 2000, 5000]
+    @Published private(set) var sizeMB: Int
     /// Kopyalananları kaydedilmeyen uygulamaların kimlikleri.
     @Published private(set) var ignoredApps: [String]
     @Published private(set) var message: String?
@@ -71,6 +74,12 @@ final class Settings: ObservableObject {
     var onIgnoredAppsChange: () -> Void = {}
     /// Yeni geçmiş sınırını uygular; kullanıcı vazgeçerse false döner.
     var applyLimit: (Int) -> Bool = { _ in true }
+    var applySize: (Int) -> Bool = { _ in true }
+    /// Kaydı duraklatma; uygulama yeniden açılınca da sürer.
+    var paused: Bool {
+        get { defaults.bool(forKey: "paused") }
+        set { defaults.set(newValue, forKey: "paused") }
+    }
     private let defaults: UserDefaults
     private static let key = "shortcuts"
 
@@ -80,6 +89,8 @@ final class Settings: ObservableObject {
         let saved = defaults.integer(forKey: "historyLimit")
         ignoredApps = defaults.stringArray(forKey: "ignoredApps") ?? []
         limit = Self.limits.contains(saved) ? saved : 300
+        let size = defaults.integer(forKey: "historySizeMB")
+        sizeMB = Self.sizes.contains(size) ? size : 500
         config = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Config.self, from: $0) } ?? Config()
         Language.current = language
     }
@@ -157,6 +168,20 @@ final class Settings: ObservableObject {
         guard applyLimit(n) else { objectWillChange.send(); return } // Seçici eski değere dönsün.
         limit = n
         defaults.set(n, forKey: "historyLimit")
+    }
+
+    func setSize(_ mb: Int) {
+        guard mb != sizeMB else { return }
+        guard applySize(mb) else { objectWillChange.send(); return }
+        sizeMB = mb
+        defaults.set(mb, forKey: "historySizeMB")
+    }
+
+    /// Boyut hiç seçilmediyse eldeki geçmişi silmeyecek bir sınırla başlar (eski sürümde sınır yoktu).
+    func fitSize(to bytes: Int) {
+        guard defaults.object(forKey: "historySizeMB") == nil, bytes > sizeMB * 1_000_000 else { return }
+        sizeMB = Self.sizes.first { $0 * 1_000_000 >= bytes } ?? Self.sizes.last!
+        defaults.set(sizeMB, forKey: "historySizeMB")
     }
 
     func setLanguage(_ l: Language) {

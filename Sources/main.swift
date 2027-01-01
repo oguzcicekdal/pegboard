@@ -8,7 +8,7 @@ final class KeyPanel: NSPanel {
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
     let store = Store(dir: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Pegboard"))
+        .appendingPathComponent("Pegboard"), vault: .fromKeychain())
     let state = PanelState()
     let settings = Settings()
     var settingsWindow: NSWindow?
@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     var panel: KeyPanel!
     var doubleTap = DoubleTap()
     var globalMonitor: Any?
+    /// Geçmiş açıldığında önde olan uygulama; yapıştırma yalnızca ona yapılır.
+    var target: pid_t?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         makePanel()
@@ -25,16 +27,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let menu = NSMenu()
         menu.delegate = self
         status.menu = menu
+        store.paused = settings.paused
+        status.button?.appearsDisabled = store.paused
         Keys.onHotKey { [weak self] in self?.toggle() }
         settings.applyHotKey = Keys.setHotKey
         settings.onLanguageChange = { [weak self] in self?.updateSettingsTitle() }
+        settings.fitSize(to: store.usedBytes)
         store.maxItems = settings.limit
+        store.maxBytes = settings.sizeMB * 1_000_000
         store.ignoredApps = Set(settings.ignoredApps)
         settings.onIgnoredAppsChange = { [weak self] in
             guard let self else { return }
             self.store.ignoredApps = Set(self.settings.ignoredApps)
         }
-        settings.applyLimit = { [weak self] in self?.applyLimit($0) ?? false }
+        settings.applyLimit = { [weak self] in self?.applyLimits(items: $0) ?? false }
+        settings.applySize = { [weak self] in self?.applyLimits(bytes: $0 * 1_000_000) ?? false }
         settings.start()
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self else { return e }
@@ -48,6 +55,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         watchCommandKey()
         store.start()
+        if !store.savesToDisk { warnNotSaving() }
+    }
+
+    func warnNotSaving() {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = L("History can't be saved", "Geçmiş kaydedilemiyor")
+        a.informativeText = L("Pegboard couldn't encrypt your history with its key in Keychain. Until you reopen the app, new text and files are kept only in memory, and images aren't kept. Your saved history hasn't been changed. To try again, quit Pegboard, open it and allow Keychain access.",
+                              "Pegboard, geçmişini Anahtar Zinciri'ndeki anahtarıyla şifreleyemedi. Uygulamayı yeniden açana kadar yeni metin ve dosyalar yalnızca bellekte tutulur, görseller tutulmaz. Kayıtlı geçmişin değişmedi. Yeniden denemek için Pegboard'dan çık, tekrar aç ve Anahtar Zinciri erişimine izin ver.")
+        a.runModal()
     }
 
     // MARK: Çift basış
@@ -101,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc func toggle() {
         if panel.isVisible { panel.orderOut(nil); return }
         store.poll()
+        target = NSWorkspace.shared.frontmostApplication?.processIdentifier
         state.query = ""
         state.selection = 0
         let mouse = NSEvent.mouseLocation
@@ -177,18 +195,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     /// Sınır küçülünce eski öğeler silinecekse önce sorar.
-    func applyLimit(_ n: Int) -> Bool {
-        let extra = store.excess(over: n)
+    func applyLimits(items: Int? = nil, bytes: Int? = nil) -> Bool {
+        let extra = store.excess(items: items, bytes: bytes)
         if extra > 0 {
             let a = NSAlert()
-            a.messageText = L("Keep only the last \(n) items?", "Yalnızca son \(n) öğe tutulsun mu?")
+            a.messageText = L("Lower the history limit?", "Geçmiş sınırı düşürülsün mü?")
             a.informativeText = L("Older unpinned items will be permanently deleted now (\(extra)).",
                                   "Daha eski, sabitlenmemiş öğeler şimdi kalıcı olarak silinir (\(extra)).")
             a.addButton(withTitle: L("Delete", "Sil"))
             a.addButton(withTitle: L("Cancel", "Vazgeç"))
             guard a.runModal() == .alertFirstButtonReturn else { return false }
         }
-        store.setLimit(n)
+        store.setLimits(items: items, bytes: bytes)
         return true
     }
 
@@ -200,7 +218,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             askAccessOnce()
             return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { Keys.sendPaste() }
+        let target = target
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+            // Uygulama değiştiyse öğe panoda kalır; kullanıcı istediği yere ⌘V ile yapıştırır.
+            guard Keys.canPaste(into: target, frontmost: NSWorkspace.shared.frontmostApplication?.processIdentifier)
+            else { NSSound.beep(); return }
+            Keys.sendPaste()
+        }
     }
 
     // MARK: Menü
@@ -223,11 +247,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if !AXIsProcessTrusted() { add(L("Allow Double Tap and Auto-Paste…", "Çift Basış ve Otomatik Yapıştırma İzni Ver…"), #selector(requestAccess)) }
         menu.addItem(.separator())
         add(L("Clear History (keeps pinned)…", "Geçmişi Temizle (sabitlenenler kalır)…"), #selector(clear))
+        add(L("Delete All History…", "Tüm Geçmişi Sil…"), #selector(deleteAll))
         add(L("Quit Pegboard", "Pegboard'dan Çık"), #selector(quit))
     }
 
     @objc func showFromMenu() { DispatchQueue.main.async { if !self.panel.isVisible { self.toggle() } } }
-    @objc func togglePause() { store.poll(); store.paused.toggle() }
+    @objc func togglePause() {
+        store.poll()
+        store.paused.toggle()
+        settings.paused = store.paused
+        status.button?.appearsDisabled = store.paused
+    }
     @objc func quit() { NSApp.terminate(nil) }
 
     @objc func requestAccess() {
@@ -253,6 +283,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         a.addButton(withTitle: L("Clear", "Temizle"))
         a.addButton(withTitle: L("Cancel", "Vazgeç"))
         if a.runModal() == .alertFirstButtonReturn { store.clearUnpinned() }
+    }
+
+    @objc func deleteAll() {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = L("Delete all history?", "Tüm geçmiş silinsin mi?")
+        a.informativeText = L("All items, including pinned ones, will be permanently deleted.", "Sabitlenenler dahil tüm öğeler kalıcı olarak silinir.")
+        a.addButton(withTitle: L("Delete", "Sil"))
+        a.addButton(withTitle: L("Cancel", "Vazgeç"))
+        if a.runModal() == .alertFirstButtonReturn { store.deleteAll() }
     }
 
     /// Arama kutusunda ⌘A/⌘C/⌘V çalışsın diye görünmeyen Düzen menüsü.

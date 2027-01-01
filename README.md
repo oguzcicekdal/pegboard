@@ -1,8 +1,26 @@
-<img src="Resources/icon.png" width="128" alt="Pegboard icon">
+<div align="center">
+
+<img src="Resources/icon.png" width="128" alt="Pegboard">
 
 # Pegboard
 
+**Free, open-source, lightweight clipboard manager for macOS. Private and offline.**
+
+<a href="https://github.com/oguzcicekdal/pegboard/releases/download/v1.1.0/Pegboard-1.1.0.dmg"><img src="Resources/download.png" height="56" alt="Download for macOS"></a>
+
+macOS 13 or later · Apple silicon and Intel · [First launch](#install)
+
+[![Version](https://img.shields.io/github/v/release/oguzcicekdal/pegboard?label=version&color=ffcc00)](https://github.com/oguzcicekdal/pegboard/releases/latest)
+![macOS 13+](https://img.shields.io/badge/macOS-13%2B-1a1a1a)
+[![MIT license](https://img.shields.io/github/license/oguzcicekdal/pegboard?label=license&color=1a1a1a)](LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/oguzcicekdal/pegboard/total?label=downloads&color=1a1a1a)](https://github.com/oguzcicekdal/pegboard/releases)
 [![Tests](https://github.com/oguzcicekdal/pegboard/actions/workflows/tests.yml/badge.svg)](https://github.com/oguzcicekdal/pegboard/actions/workflows/tests.yml)
+
+**English** · [Türkçe](README.tr.md)
+
+<img src="Resources/demo.gif" width="760" alt="Double-tap Command to open history, type to search, press Return to paste">
+
+</div>
 
 A small clipboard history app for macOS. It lives in the menu bar, keeps what you copy, and pastes it back from the keyboard.
 
@@ -11,7 +29,7 @@ A small clipboard history app for macOS. It lives in the menu bar, keeps what yo
 - Skips items that password managers mark as concealed, and anything copied from apps you choose
 - Customizable shortcuts
 - English and Turkish interface
-- Stores history only on your Mac; the app makes no network requests
+- Encrypted history, stored only on your Mac; the app makes no network requests
 
 <img src="Resources/screenshot.png" width="520" alt="Pegboard history window with text, a link, an image and files">
 
@@ -19,7 +37,7 @@ A small clipboard history app for macOS. It lives in the menu bar, keeps what yo
 
 Requires macOS 13 or later, on Apple silicon or Intel.
 
-1. Download the `.dmg` file from the [latest release](https://github.com/oguzcicekdal/pegboard/releases/latest).
+1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.1.0/Pegboard-1.1.0.dmg).
 2. Open it and drag **Pegboard** to **Applications**.
 3. Open Pegboard. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 4. Allow Pegboard in **System Settings > Privacy & Security > Accessibility**. This lets it open with a double tap and paste automatically.
@@ -27,6 +45,16 @@ Requires macOS 13 or later, on Apple silicon or Intel.
 Pegboard runs in the menu bar and has no Dock icon. Without the Accessibility permission, open history with ⌃⌘V and paste the selected item with ⌘V.
 
 To update, quit Pegboard and replace the app in Applications with the new version.
+
+### Homebrew
+
+```sh
+brew tap oguzcicekdal/pegboard https://github.com/oguzcicekdal/pegboard
+brew trust --cask oguzcicekdal/pegboard/pegboard
+brew install --cask oguzcicekdal/pegboard/pegboard
+```
+
+Then continue from step 3 above. To update, run `brew upgrade --cask pegboard`.
 
 ## Shortcuts
 
@@ -42,13 +70,15 @@ To update, quit Pegboard and replace the app in Applications with the new versio
 
 To pin or delete with the mouse, hover over an item or right-click it.
 
-You can change the shortcuts for showing history, quick pick, pin and delete in **Settings…** in the menu bar menu. The language and history size settings are there too.
+You can change the shortcuts for showing history, quick pick, pin and delete in **Settings…** in the menu bar menu. The language, history size and storage limit settings are there too.
 
 <img src="Resources/settings.png" width="440" alt="Pegboard settings window">
 
 ## Privacy
 
-History is stored unencrypted in `~/Library/Application Support/Pegboard`, in files only your user account can read. To stop saving from certain apps, such as a banking app, add them under **Don't save copies from** in Settings. You can pause recording or clear unpinned items from the menu bar menu.
+History is stored in `~/Library/Application Support/Pegboard`, encrypted with AES-GCM. The key is kept in your Mac's Keychain. Version 1.1.0 and earlier stored history unencrypted; the first time you open a newer version, it encrypts that history and deletes the old files. Backups made before then, such as Time Machine, may still contain them.
+
+To stop saving from certain apps, such as a banking app, add them under **Don't save copies from** in Settings. From the menu bar menu you can pause recording, clear unpinned items or delete all history.
 
 ## Versions
 

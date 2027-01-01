@@ -14,6 +14,9 @@ struct SettingsView: View {
                     Picker(L("Keep in history", "Geçmişte tut"), selection: Binding(get: { settings.limit }, set: settings.setLimit)) {
                         ForEach(Settings.limits, id: \.self) { Text(L("Last \($0) items", "Son \($0) öğe")).tag($0) }
                     }
+                    Picker(L("Storage limit", "Disk sınırı"), selection: Binding(get: { settings.sizeMB }, set: settings.setSize)) {
+                        ForEach(Settings.sizes, id: \.self) { Text($0 < 1000 ? "\($0) MB" : "\($0 / 1000) GB").tag($0) }
+                    }
                 }
                 Section(L("Show / hide history", "Geçmişi aç / kapat")) {
                     Picker(L("Double tap", "Çift basış"), selection: Binding(get: { settings.config.doubleTap }, set: settings.setDoubleTap)) {
@@ -52,7 +55,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
-        .frame(width: 440, height: 660)
+        .frame(width: 440, height: 690)
     }
 
     private func ignoredRow(_ id: String) -> some View {
