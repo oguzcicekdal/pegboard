@@ -11,7 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         .appendingPathComponent("Pegboard"), vault: .fromKeychain())
     let state = PanelState()
     let settings = Settings()
+    let access = Access()
     var settingsWindow: NSWindow?
+    var welcomeWindow: NSWindow?
     var status: NSStatusItem!
     var panel: KeyPanel!
     var doubleTap = DoubleTap()
@@ -31,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         status.button?.appearsDisabled = store.paused
         Keys.onHotKey { [weak self] in self?.toggle() }
         settings.applyHotKey = Keys.setHotKey
-        settings.onLanguageChange = { [weak self] in self?.updateSettingsTitle() }
+        settings.onLanguageChange = { [weak self] in self?.updateTitles() }
         settings.fitSize(to: store.usedBytes)
         store.maxItems = settings.limit
         store.maxBytes = settings.sizeMB * 1_000_000
@@ -55,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         watchCommandKey()
         store.start()
+        if CommandLine.arguments.contains(Installer.launchArgument) { Installer.ejectDisks() }
         if !store.savesToDisk { warnNotSaving() }
     }
 
@@ -71,12 +74,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     /// Diğer uygulamalardayken değiştirici tuşları görmek Erişilebilirlik izni ister; izin gelene kadar bekler.
     func watchCommandKey() {
-        if AXIsProcessTrusted() { installGlobalMonitor(); return }
-        askAccessOnce()
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] t in
+        access.trusted = AXIsProcessTrusted()
+        if access.trusted { installGlobalMonitor(); return }
+        if !UserDefaults.standard.bool(forKey: "askedAX") {
+            UserDefaults.standard.set(true, forKey: "askedAX")
+            showWelcome()
+            Installer.ejectDisks() // Sürükleyerek kurulduysa disk açık kalmıştır.
+        }
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] t in
             guard AXIsProcessTrusted() else { return }
             t.invalidate()
             self?.installGlobalMonitor()
+            self?.access.trusted = true
         }
     }
 
@@ -90,10 +99,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if doubleTap.feed(e.modifierFlags, time: e.timestamp, activity: DoubleTap.currentActivity()) { toggle() }
     }
 
-    func askAccessOnce() {
-        guard !UserDefaults.standard.bool(forKey: "askedAX") else { return }
-        UserDefaults.standard.set(true, forKey: "askedAX")
-        requestAccess()
+    @objc func showWelcome() {
+        if welcomeWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: WelcomeView(
+                access: access, settings: settings, onAllow: { [weak self] in self?.requestAccess() },
+                onClose: { [weak self] in self?.welcomeWindow?.close() })))
+            w.styleMask = [.titled, .closable]
+            w.isReleasedWhenClosed = false
+            w.level = .floating // Sistem Ayarları açıkken de görünsün.
+            w.center()
+            welcomeWindow = w
+            updateTitles()
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        welcomeWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// İlk istek Pegboard'u izin listesine ekler ve macOS'un penceresini gösterir; sonrakiler ayar sayfasını açar.
+    func requestAccess() {
+        if access.asked {
+            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            return
+        }
+        access.asked = true
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
     }
 
     // MARK: Panel
@@ -143,13 +173,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             w.delegate = self
             w.center()
             settingsWindow = w
-            updateSettingsTitle()
+            updateTitles()
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
-    func updateSettingsTitle() { settingsWindow?.title = L("Pegboard Settings", "Pegboard Ayarları") }
+    func updateTitles() {
+        settingsWindow?.title = L("Pegboard Settings", "Pegboard Ayarları")
+        welcomeWindow?.title = L("Welcome to Pegboard", "Pegboard'a Hoş Geldin")
+    }
 
     func handle(_ e: NSEvent) -> Bool {
         // Bileşik karakter yazımı sürerken karışma.
@@ -213,11 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func pick(_ clip: Clip) {
         panel.orderOut(nil)
         guard store.copy(clip) else { NSSound.beep(); return }
-        guard AXIsProcessTrusted() else {
-            // İzin yoksa öğe panoda kalır, ⌘V ile yapıştırılır. İzni yalnızca bir kez sor.
-            askAccessOnce()
-            return
-        }
+        guard AXIsProcessTrusted() else { return } // İzin yoksa öğe panoda kalır, ⌘V ile yapıştırılır.
         let target = target
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             // Uygulama değiştiyse öğe panoda kalır; kullanıcı istediği yere ⌘V ile yapıştırır.
@@ -244,7 +273,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         menu.addItem(.separator())
         add(L("Pause Recording", "Kaydı Duraklat"), #selector(togglePause), on: store.paused)
         add(L("Open at Login", "Oturum Açılınca Başlat"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled)
-        if !AXIsProcessTrusted() { add(L("Allow Double Tap and Auto-Paste…", "Çift Basış ve Otomatik Yapıştırma İzni Ver…"), #selector(requestAccess)) }
+        if !AXIsProcessTrusted() { add(L("Allow Double Tap and Auto-Paste…", "Çift Basış ve Otomatik Yapıştırma İzni Ver…"), #selector(showWelcome)) }
         menu.addItem(.separator())
         add(L("Clear History (keeps pinned)…", "Geçmişi Temizle (sabitlenenler kalır)…"), #selector(clear))
         add(L("Delete All History…", "Tüm Geçmişi Sil…"), #selector(deleteAll))
@@ -259,11 +288,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         status.button?.appearsDisabled = store.paused
     }
     @objc func quit() { NSApp.terminate(nil) }
-
-    @objc func requestAccess() {
-        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-    }
 
     @objc func toggleLogin() {
         do {
@@ -312,7 +336,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 }
 
-let delegate = AppDelegate()
+// AppDelegate geçmişi ve Anahtar Zinciri'ni açar; DMG'deki kopya bunlara dokunmasın.
+let delegate: NSApplicationDelegate = Installer.needed() ? InstallDelegate() : AppDelegate()
 NSApplication.shared.delegate = delegate
 NSApp.setActivationPolicy(.accessory)
 NSApp.run()

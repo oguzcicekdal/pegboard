@@ -37,14 +37,30 @@ A small clipboard history app for macOS. It lives in the menu bar, keeps what yo
 
 Requires macOS 13 or later, on Apple silicon or Intel.
 
+### With one command
+
+Open **Terminal**, paste this line and press Return:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.sh | sh
+```
+
+It downloads the latest version, checks its signature, installs it and opens it, without the macOS warning described below. Then click **Allow Access…** in the welcome window and turn on Pegboard. Run the same line again to update. You can read [the script](install.sh) first.
+
+### With the disk image
+
 1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg).
-2. Open it and drag **Pegboard** to **Applications**.
-3. Open Pegboard. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
-4. Allow Pegboard in **System Settings > Privacy & Security > Accessibility**. This lets it open with a double tap and paste automatically.
+2. Open the file and double-click **Pegboard**.
+3. The app is not notarized by Apple, so macOS blocks it the first time. Click **Done**, not **Move to Trash**. Then go to **System Settings > Privacy & Security**, scroll to the bottom and click **Open Anyway**.
+
+   <img src="Resources/open-anyway.png" width="600" alt="Click Done, then click Open Anyway at the bottom of Privacy & Security">
+
+4. Click **Install**. Pegboard copies itself to Applications, opens and ejects the disk image. You can also drag it to **Applications** yourself.
+5. In the welcome window, click **Allow Access…** and turn on Pegboard under **Accessibility**. This lets it open with a double tap and paste automatically.
 
 Pegboard runs in the menu bar and has no Dock icon. Without the Accessibility permission, open history with ⌃⌘V and paste the selected item with ⌘V.
 
-To update, quit Pegboard and replace the app in Applications with the new version.
+To update, quit Pegboard, then download the new version and install it the same way. Your history and settings are kept. macOS may ask you to click **Open Anyway** again.
 
 ### Homebrew
 
@@ -54,7 +70,7 @@ brew trust --cask oguzcicekdal/pegboard/pegboard
 brew install --cask oguzcicekdal/pegboard/pegboard
 ```
 
-Then continue from step 3 above. To update, run `brew upgrade --cask pegboard`.
+Then open Pegboard from Applications and follow steps 3 and 5 above. To update, run `brew upgrade --cask pegboard`.
 
 ## Shortcuts
 

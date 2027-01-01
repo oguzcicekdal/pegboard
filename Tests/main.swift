@@ -118,8 +118,21 @@ func shot(_ name: String) {
 }
 _ = NSApplication.shared
 shot("settings-tr.png")
+func welcome(_ name: String, _ trusted: Bool) {
+    let a = Access(); a.trusted = trusted
+    let h = NSHostingView(rootView: WelcomeView(access: a, settings: st, onAllow: {}, onClose: {}).background(Color(nsColor: .windowBackgroundColor)))
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 420), styleMask: .borderless, backing: .buffered, defer: false)
+    w.contentView = h
+    RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+    let r = h.bitmapImageRepForCachingDisplay(in: h.bounds)!
+    h.cacheDisplay(in: h.bounds, to: r)
+    try! r.representation(using: .png, properties: [:])!.write(to: tmp.appendingPathComponent(name))
+}
+welcome("welcome-tr.png", false)
 st.setLanguage(.en)
 shot("settings-en.png")
+welcome("welcome-en.png", false)
+welcome("welcome-ready.png", true)
 ud.removePersistentDomain(forName: suite)
 
 // Arayüz görüntüsü
@@ -207,5 +220,29 @@ ud2.removePersistentDomain(forName: suite)
 
 check(Keys.canPaste(into: 5, frontmost: 5) && !Keys.canPaste(into: 5, frontmost: 6) && !Keys.canPaste(into: nil, frontmost: nil),
       "odak değiştiyse yapıştırılmaz")
+
+// Kurulum: geçici klasörlerde, gerçek Uygulamalar klasörüne dokunmaz.
+let box = fresh(), fm = FileManager.default
+func makeApp(_ folder: String, _ version: String) -> URL {
+    let app = box.appendingPathComponent("\(folder)/Pegboard.app"), c = app.appendingPathComponent("Contents")
+    try! fm.createDirectory(at: c, withIntermediateDirectories: true)
+    try! Data(version.utf8).write(to: c.appendingPathComponent("v"))
+    for p in [app.path, c.appendingPathComponent("v").path] { setxattr(p, "com.apple.quarantine", "0081;x", 6, 0, 0) }
+    return app
+}
+func version(_ app: URL) -> String? { try? String(contentsOf: app.appendingPathComponent("Contents/v"), encoding: .utf8) }
+func quarantined(_ p: String) -> Bool { getxattr(p, "com.apple.quarantine", nil, 0, 0, 0) >= 0 }
+let v2 = makeApp("disk", "2"), sys = box.appendingPathComponent("sys"), usr = box.appendingPathComponent("usr")
+try! fm.createDirectory(at: sys, withIntermediateDirectories: true)
+let goal = Installer.destination(system: sys, user: usr)
+check(goal.path == sys.path + "/Pegboard.app", "kurulum yeri Uygulamalar klasörü")
+try! Installer.install(v2, to: goal)
+check(version(goal) == "2" && version(v2) == "2" && quarantined(v2.path) && !quarantined(goal.path) && !quarantined(goal.path + "/Contents/v"), "kurar, kopya yeniden onay istemez")
+let old = makeApp("usr", "1"); try! fm.removeItem(at: goal)
+check(Installer.destination(system: sys, user: usr).path == old.path, "önceki kurulumun yeri kullanılır")
+try! Installer.install(v2, to: old)
+check(version(old) == "2" && (try! fm.contentsOfDirectory(atPath: usr.path)) == ["Pegboard.app"], "eski sürümün yerine geçer")
+check((try? Installer.install(box.appendingPathComponent("yok.app"), to: old)) == nil && version(old) == "2", "kopyalanamazsa eski sürüm kalır")
+check(!Installer.needed(v2), "diskten açılmadıysa kurulum sorulmaz")
 pb.releaseGlobally()
 print(failed == 0 ? "HEPSİ GEÇTİ" : "\(failed) HATA"); exit(failed == 0 ? 0 : 1)

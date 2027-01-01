@@ -35,16 +35,32 @@ macOS için küçük bir pano geçmişi uygulaması. Menü çubuğunda durur, ko
 
 macOS 13 veya üstü gerekir; Apple silicon ve Intel Mac'lerde çalışır.
 
+### Tek komutla
+
+**Terminal**'i aç, bu satırı yapıştır ve Return'e bas:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/oguzcicekdal/pegboard/main/install.sh | sh
+```
+
+Son sürümü indirir, imzasını denetler, kurar ve açar. Aşağıda anlatılan macOS uyarısı çıkmaz. Sonra karşılama penceresinde **İzin Ver…** düğmesine tıkla ve Pegboard'u aç. Güncellemek için aynı satırı yeniden çalıştır. İstersen önce [betiği](install.sh) okuyabilirsin.
+
+### Disk görüntüsüyle
+
 1. [Pegboard'u indir](https://github.com/oguzcicekdal/pegboard/releases/download/v1.2.0/Pegboard-1.2.0.dmg).
-2. Dosyayı aç ve **Pegboard**'u **Applications** (Uygulamalar) klasörüne sürükle.
-3. Pegboard'u aç. Uygulama Apple tarafından onaylanmadığı (notarization) için macOS ilk açılışta engeller. **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde aşağı kaydırıp **Yine de Aç**'a tıkla.
-4. **Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik** bölümünde Pegboard'a izin ver. Çift basışla açılması ve otomatik yapıştırma için gereklidir.
+2. Dosyayı aç ve **Pegboard**'a çift tıkla.
+3. Uygulama Apple tarafından onaylanmadığı (notarization) için macOS ilk açılışta engeller. **Çöp Sepeti'ne Taşı**'ya değil, **Bitti**'ye bas. Sonra **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde en alta kaydırıp **Yine de Aç**'a tıkla.
+
+   <img src="Resources/open-anyway-tr.png" width="600" alt="Bitti'ye bas, sonra Gizlilik ve Güvenlik sayfasının en altında Yine de Aç'a tıkla">
+
+4. **Install** (Kur) düğmesine tıkla. Pegboard kendini Uygulamalar klasörüne kopyalar, açılır ve diski çıkarır. İstersen **Applications** klasörüne kendin de sürükleyebilirsin.
+5. Karşılama penceresi açılır. Dili oradan Türkçe yapabilirsin. **İzin Ver…** düğmesine tıkla ve **Erişilebilirlik** listesinde Pegboard'u aç. Çift basışla açılması ve otomatik yapıştırma için gereklidir.
 
 Pegboard menü çubuğunda çalışır, Dock'ta simgesi yoktur. Erişilebilirlik izni vermezsen geçmişi ⌃⌘V ile açıp seçtiğin öğeyi ⌘V ile yapıştırabilirsin.
 
-Arayüzü Türkçe yapmak için menü çubuğu simgesinden **Settings… > Language** yolunu izle.
+Arayüz dilini sonradan değiştirmek için menü çubuğu simgesinden **Settings… > Language** yolunu izle.
 
-Güncellemek için Pegboard'dan çık ve Uygulamalar klasöründeki uygulamayı yeni sürümle değiştir.
+Güncellemek için Pegboard'dan çık, yeni sürümü indir ve aynı şekilde kur. Geçmişin ve ayarların korunur. macOS yeniden **Yine de Aç**'a tıklamanı isteyebilir.
 
 ### Homebrew
 
@@ -54,7 +70,7 @@ brew trust --cask oguzcicekdal/pegboard/pegboard
 brew install --cask oguzcicekdal/pegboard/pegboard
 ```
 
-Ardından yukarıdaki 3. adımdan devam et. Güncellemek için: `brew upgrade --cask pegboard`.
+Ardından Pegboard'u Uygulamalar klasöründen aç, yukarıdaki 3. ve 5. adımları izle. Güncellemek için: `brew upgrade --cask pegboard`.
 
 ## Kısayollar
 

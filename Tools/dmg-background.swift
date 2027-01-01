@@ -19,13 +19,16 @@ func draw() {
         let a = NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: ink.withAlphaComponent(alpha)])
         a.draw(at: NSPoint(x: (size.width - a.size().width) / 2, y: y))
     }
-    text("Drag Pegboard to Applications", .systemFont(ofSize: 20, weight: .semibold), 1, y: 322)
+    text("Double-click Pegboard to install", .systemFont(ofSize: 20, weight: .semibold), 1, y: 330)
+    text("Kurmak için Pegboard'a çift tıkla", .systemFont(ofSize: 15), 0.75, y: 304)
     // Ok: simgelerin orta hizasında (Finder'da y = 200)
     let arrow = NSBezierPath()
     arrow.move(to: NSPoint(x: 262, y: 200)); arrow.line(to: NSPoint(x: 336, y: 200))
     arrow.move(to: NSPoint(x: 312, y: 224)); arrow.line(to: NSPoint(x: 337, y: 200)); arrow.line(to: NSPoint(x: 312, y: 176))
     arrow.lineWidth = 9; arrow.lineCapStyle = .round; arrow.lineJoinStyle = .round
     yellow.setStroke(); arrow.stroke()
+    text("If macOS blocks it: click Done, then System Settings > Privacy & Security > Open Anyway", .systemFont(ofSize: 12), 0.75, y: 62)
+    text("macOS engellerse: Bitti'ye bas, sonra Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç", .systemFont(ofSize: 12), 0.75, y: 40)
 }
 
 let dir = URL(fileURLWithPath: CommandLine.arguments[1])

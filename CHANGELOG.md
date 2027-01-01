@@ -2,6 +2,13 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.3.0 - 2027-01-01
+
+- Double-click Pegboard in the disk image to install it: it copies itself to Applications, opens and ejects the disk image
+- Install or update with one command in Terminal
+- Welcome window that guides you through the Accessibility permission and lets you choose the language
+- The disk image window explains what to do if macOS blocks the app
+
 ## 1.2.0 - 2027-01-01
 
 - History is encrypted on disk with a key kept in your Mac's Keychain. Existing history is encrypted the first time you open this version, and the unencrypted files are deleted
