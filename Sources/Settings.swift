@@ -57,6 +57,8 @@ final class Settings: ObservableObject {
 
     @Published private(set) var config: Config
     @Published private(set) var language: Language
+    static let limits = [30, 50, 100, 300, 500, 1000]
+    @Published private(set) var limit: Int
     @Published private(set) var message: String?
     /// Şu an yeni tuşu beklenen kısayol.
     @Published private(set) var recording: Action?
@@ -64,12 +66,16 @@ final class Settings: ObservableObject {
     /// Genel kısayolu sisteme kaydeder (nil: kaldırır); başka uygulamadaysa false döner.
     var applyHotKey: (Shortcut?) -> Bool = { _ in true }
     var onLanguageChange: () -> Void = {}
+    /// Yeni geçmiş sınırını uygular; kullanıcı vazgeçerse false döner.
+    var applyLimit: (Int) -> Bool = { _ in true }
     private let defaults: UserDefaults
     private static let key = "shortcuts"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         language = defaults.string(forKey: "language").flatMap(Language.init) ?? .en
+        let saved = defaults.integer(forKey: "historyLimit")
+        limit = Self.limits.contains(saved) ? saved : 300
         config = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Config.self, from: $0) } ?? Config()
         Language.current = language
     }
@@ -134,6 +140,13 @@ final class Settings: ObservableObject {
     }
 
     // MARK: Diğer ayarlar
+
+    func setLimit(_ n: Int) {
+        guard n != limit else { return }
+        guard applyLimit(n) else { objectWillChange.send(); return } // Seçici eski değere dönsün.
+        limit = n
+        defaults.set(n, forKey: "historyLimit")
+    }
 
     func setLanguage(_ l: Language) {
         Language.current = l

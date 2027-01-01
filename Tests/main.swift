@@ -88,11 +88,15 @@ st.setDoubleTap(nil)
 check(Settings(defaults: ud).config == st.config, "ayarlar kaydedilip geri yüklenir")
 st.clearHotKey(); check(registered == nil && Settings(defaults: ud).config.hotKey == nil, "genel kısayol kaldırılır")
 st.reset(); check(st.config == Settings.Config() && registered == st.config.hotKey, "varsayılana döner")
+st.applyLimit = { _ in false }; st.setLimit(30)
+check(st.limit == 300, "vazgeçilince sınır değişmez")
+st.applyLimit = { _ in true }; st.setLimit(30)
+check(Settings(defaults: ud).limit == 30, "geçmiş sınırı kaydedilir")
 st.setLanguage(.tr)
 check(Settings(defaults: ud).language == .tr && L("a", "b") == "b", "dil kaydedilir ve uygulanır")
 func shot(_ name: String) {
     let h = NSHostingView(rootView: SettingsView(settings: st).background(Color(nsColor: .windowBackgroundColor)))
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 510), styleMask: .borderless, backing: .buffered, defer: false)
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 550), styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = h
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     let r = h.bitmapImageRepForCachingDisplay(in: h.bounds)!
@@ -107,7 +111,7 @@ ud.removePersistentDomain(forName: suite)
 
 // Arayüz görüntüsü
 _ = NSApplication.shared
-let host = NSHostingView(rootView: HistoryView(store: s, state: PanelState(), settings: st, onSettings: {}) { _ in }.background(Color(nsColor: .windowBackgroundColor)))
+let host = NSHostingView(rootView: HistoryView(store: s, state: PanelState(), settings: st, onSettings: {}, onPin: { _ in }, onDelete: { _ in }) { _ in }.background(Color(nsColor: .windowBackgroundColor)))
 let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 460), styleMask: .borderless, backing: .buffered, defer: false)
 w.contentView = host
 RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -116,7 +120,12 @@ host.cacheDisplay(in: host.bounds, to: rep)
 try! rep.representation(using: .png, properties: [:])!.write(to: tmp.appendingPathComponent("ui.png"))
 
 for i in 0..<310 { put("öğe \(i)"); s.poll() }
-check(s.clips.filter { !$0.pinned }.count == Store.maxItems && s.clips[0].pinned, "sınır uygulanır, sabitlenen korunur")
+check(s.clips.filter { !$0.pinned }.count == s.maxItems && s.clips[0].pinned, "sınır uygulanır, sabitlenen korunur")
+check(s.excess(over: 30) == 270, "silinecek öğe sayısı")
+s.setLimit(30)
+check(s.clips.count == 31 && s.clips[0].pinned && s.clips[1].text == "öğe 309", "sınır 30: en yeniler ve sabitlenen kalır")
+let one = s.clips[5]; s.delete(one)
+check(s.clips.count == 30 && !s.clips.contains(one) && Store(pasteboard: pb, dir: dir).clips == s.clips, "tek öğe silinir, diskten de")
 s.clearUnpinned()
 let pngs = try! FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".png") }
 check(s.clips.count == 1 && pngs.isEmpty, "temizleme görsel dosyalarını da siler")

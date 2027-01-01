@@ -2,7 +2,7 @@
 
 A small clipboard history app for macOS. It lives in the menu bar, keeps what you copy, and pastes it back from the keyboard.
 
-- Keeps text, images and files: the last 300 items, plus anything you pin
+- Keeps text, images and files: the last 300 items by default (30 to 1,000), plus anything you pin
 - Search that ignores case and accents
 - Skips items that password managers mark as concealed
 - Customizable shortcuts
@@ -36,7 +36,9 @@ When updating, quit Pegboard before you run the install command. By default each
 | Open settings (from history) | ⌘, |
 | Close | Esc |
 
-You can change the shortcuts for showing history, quick pick, pin and delete in **Settings…** in the menu bar menu. The language setting is there too.
+To pin or delete with the mouse, hover over an item or right-click it.
+
+You can change the shortcuts for showing history, quick pick, pin and delete in **Settings…** in the menu bar menu. The language and history size settings are there too.
 
 ## Privacy
 

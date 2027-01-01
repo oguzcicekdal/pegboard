@@ -16,7 +16,6 @@ struct Clip: Codable, Identifiable, Equatable {
 
 /// Panoyu izler, geçmişi bellekte ve diskte tutar.
 final class Store: ObservableObject {
-    static let maxItems = 300
     static let maxTextBytes = 2_000_000
     static let maxImageBytes = 25_000_000
     /// Parola yöneticilerinin "bunu kaydetme" işaretleri (nspasteboard.org).
@@ -27,6 +26,8 @@ final class Store: ObservableObject {
 
     @Published private(set) var clips: [Clip] = []
     @Published var paused = false
+    /// Tutulacak sabitlenmemiş öğe sayısı; fazlası sonraki kayıtta silinir.
+    var maxItems = 300
 
     let pasteboard: NSPasteboard
     let dir: URL
@@ -137,6 +138,14 @@ final class Store: ObservableObject {
         commit()
     }
 
+    /// Sınır `n` olursa silinecek öğe sayısı.
+    func excess(over n: Int) -> Int { max(0, clips.filter { !$0.pinned }.count - n) }
+
+    func setLimit(_ n: Int) {
+        maxItems = n
+        if excess(over: n) > 0 { commit() }
+    }
+
     func clearUnpinned() {
         clips.removeAll { !$0.pinned }
         commit()
@@ -173,7 +182,7 @@ final class Store: ObservableObject {
 
     private func commit() {
         clips.sort { $0.pinned != $1.pinned ? $0.pinned : $0.date > $1.date }
-        let extra = clips.filter { !$0.pinned }.dropFirst(Self.maxItems).map(\.id)
+        let extra = clips.filter { !$0.pinned }.dropFirst(maxItems).map(\.id)
         if !extra.isEmpty { clips.removeAll { extra.contains($0.id) } }
         do { try write(JSONEncoder().encode(clips), to: indexURL) }
         catch { NSLog("Pegboard: could not save history: \(error)"); return }

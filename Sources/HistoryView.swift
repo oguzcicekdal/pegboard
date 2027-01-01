@@ -12,6 +12,8 @@ struct HistoryView: View {
     @ObservedObject var state: PanelState
     @ObservedObject var settings: Settings
     var onSettings: () -> Void
+    var onPin: (Clip) -> Void
+    var onDelete: (Clip) -> Void
     var onPick: (Clip) -> Void
     @FocusState private var focused: Bool
 
@@ -37,8 +39,15 @@ struct HistoryView: View {
                         LazyVStack(spacing: 2) {
                             ForEach(Array(items.enumerated()), id: \.element.id) { i, clip in
                                 Row(clip: clip, index: i, selected: i == state.selection,
-                                    quick: settings.config.quick.symbol, store: store)
+                                    quick: settings.config.quick.symbol, store: store,
+                                    onPin: { onPin(clip) }, onDelete: { onDelete(clip) })
                                     .onTapGesture { onPick(clip) }
+                                    .contextMenu {
+                                        Button(L("Paste", "Yapıştır")) { onPick(clip) }
+                                        Button(clip.pinned ? L("Unpin", "Sabitlemeyi Kaldır") : L("Pin", "Sabitle")) { onPin(clip) }
+                                        Divider()
+                                        Button(L("Delete", "Sil"), role: .destructive) { onDelete(clip) }
+                                    }
                             }
                         }
                         .padding(6)
@@ -77,6 +86,9 @@ private struct Row: View {
     let selected: Bool
     let quick: String
     let store: Store
+    let onPin: () -> Void
+    let onDelete: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -89,8 +101,12 @@ private struct Row: View {
                     .font(.caption2).foregroundStyle(selected ? .white.opacity(0.8) : .secondary)
             }
             Spacer(minLength: 4)
-            if clip.pinned { Image(systemName: "pin.fill").font(.caption).foregroundStyle(selected ? .white : .orange) }
-            if index < 9 {
+            if hovering {
+                action(clip.pinned ? "pin.slash" : "pin", clip.pinned ? L("Unpin", "Sabitlemeyi Kaldır") : L("Pin", "Sabitle"), onPin)
+                action("trash", L("Delete", "Sil"), onDelete)
+            }
+            if clip.pinned, !hovering { Image(systemName: "pin.fill").font(.caption).foregroundStyle(selected ? .white : .orange) }
+            if index < 9, !hovering {
                 Text("\(quick)\(index + 1)").font(.caption.monospaced())
                     .foregroundStyle(selected ? .white.opacity(0.8) : .secondary)
             }
@@ -99,6 +115,13 @@ private struct Row: View {
         .padding(.horizontal, 10).padding(.vertical, 7)
         .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+    }
+
+    private func action(_ icon: String, _ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) { Image(systemName: icon).frame(width: 22, height: 22).contentShape(Rectangle()) }
+            .buttonStyle(.plain).foregroundStyle(selected ? .white : .secondary)
+            .help(title).accessibilityLabel(title)
     }
 
     @ViewBuilder private var content: some View {

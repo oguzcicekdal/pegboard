@@ -10,6 +10,9 @@ struct SettingsView: View {
                     Picker(L("Language", "Dil"), selection: Binding(get: { settings.language }, set: settings.setLanguage)) {
                         ForEach(Language.allCases) { Text($0.name).tag($0) }
                     }
+                    Picker(L("Keep in history", "Geçmişte tut"), selection: Binding(get: { settings.limit }, set: settings.setLimit)) {
+                        ForEach(Settings.limits, id: \.self) { Text(L("Last \($0) items", "Son \($0) öğe")).tag($0) }
+                    }
                 }
                 Section(L("Show / hide history", "Geçmişi aç / kapat")) {
                     Picker(L("Double tap", "Çift basış"), selection: Binding(get: { settings.config.doubleTap }, set: settings.setDoubleTap)) {
@@ -42,7 +45,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
-        .frame(width: 440, height: 510)
+        .frame(width: 440, height: 550)
     }
 
     private func row(_ title: String, _ action: Settings.Action) -> some View {

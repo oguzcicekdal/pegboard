@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         Keys.onHotKey { [weak self] in self?.toggle() }
         settings.applyHotKey = Keys.setHotKey
         settings.onLanguageChange = { [weak self] in self?.updateSettingsTitle() }
+        store.maxItems = settings.limit
+        settings.applyLimit = { [weak self] in self?.applyLimit($0) ?? false }
         settings.start()
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self else { return e }
@@ -87,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         panel.delegate = self
         panel.contentView = NSHostingView(rootView: HistoryView(
             store: store, state: state, settings: settings, onSettings: { [weak self] in self?.showSettings() },
+            onPin: { [weak self] in self?.pin($0) }, onDelete: { [weak self] in self?.delete($0) },
             onPick: { [weak self] in self?.pick($0) }))
     }
 
@@ -132,17 +135,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         let current = items.indices.contains(state.selection) ? items[state.selection] : nil
         let pressed = Shortcut(e)
         if pressed == settings.config.pin {
-            if let current {
-                store.togglePin(current)
-                state.selection = store.search(state.query).firstIndex { $0.id == current.id } ?? 0
-            }
+            if let current { pin(current) }
             return true
         }
         if pressed == settings.config.delete {
-            if let current {
-                store.delete(current)
-                state.selection = max(0, min(state.selection, items.count - 2))
-            }
+            if let current { delete(current) }
             return true
         }
         switch e.keyCode {
@@ -159,6 +156,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             return true
         }
         return false
+    }
+
+    func pin(_ clip: Clip) {
+        store.togglePin(clip)
+        state.selection = store.search(state.query).firstIndex { $0.id == clip.id } ?? 0
+    }
+
+    func delete(_ clip: Clip) {
+        let index = store.search(state.query).firstIndex { $0.id == clip.id }
+        store.delete(clip)
+        // Üstteki bir öğe silinince seçim aynı öğede kalsın.
+        if let index, index < state.selection { state.selection -= 1 }
+        state.selection = max(0, min(state.selection, store.search(state.query).count - 1))
+    }
+
+    /// Sınır küçülünce eski öğeler silinecekse önce sorar.
+    func applyLimit(_ n: Int) -> Bool {
+        let extra = store.excess(over: n)
+        if extra > 0 {
+            let a = NSAlert()
+            a.messageText = L("Keep only the last \(n) items?", "Yalnızca son \(n) öğe tutulsun mu?")
+            a.informativeText = L("Older unpinned items will be permanently deleted now (\(extra)).",
+                                  "Daha eski, sabitlenmemiş öğeler şimdi kalıcı olarak silinir (\(extra)).")
+            a.addButton(withTitle: L("Delete", "Sil"))
+            a.addButton(withTitle: L("Cancel", "Vazgeç"))
+            guard a.runModal() == .alertFirstButtonReturn else { return false }
+        }
+        store.setLimit(n)
+        return true
     }
 
     func pick(_ clip: Clip) {
