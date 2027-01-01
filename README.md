@@ -13,18 +13,16 @@ A small clipboard history app for macOS. It lives in the menu bar, keeps what yo
 
 ## Install
 
-Requires macOS 13 or later and the Xcode Command Line Tools (`xcode-select --install`).
+Requires macOS 13 or later, on Apple silicon or Intel.
 
-From the project folder:
+1. Download the `.dmg` file from the [latest release](https://github.com/oguzcicekdal/pegboard/releases/latest).
+2. Open it and drag **Pegboard** to **Applications**.
+3. Open Pegboard. The app is not notarized by Apple, so macOS blocks it the first time. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+4. Allow Pegboard in **System Settings > Privacy & Security > Accessibility**. This lets it open with a double tap and paste automatically.
 
-```sh
-./build.sh install
-open ~/Applications/Pegboard.app
-```
+Pegboard runs in the menu bar and has no Dock icon. Without the Accessibility permission, open history with ⌃⌘V and paste the selected item with ⌘V.
 
-To open history with a double tap and to paste automatically, allow Pegboard in **System Settings > Privacy & Security > Accessibility**. Without this permission, open history with ⌃⌘V and paste the selected item with ⌘V.
-
-When updating, quit Pegboard before you run the install command. By default each install resets the Accessibility permission, so you need to grant it again. To avoid this, create a self-signed code signing certificate named `Pegboard Local Signing` in Keychain Access; the build script uses it automatically.
+To update, quit Pegboard and replace the app in Applications with the new version.
 
 ## Shortcuts
 
@@ -53,8 +51,14 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 ## Development
 
 ```sh
-./build.sh        # build build/Pegboard.app
-./build.sh test   # run the tests
+./build.sh           # build build/Pegboard.app
+./build.sh test      # run the tests
+./build.sh install   # build and install to ~/Applications
+./build.sh dmg       # build the disk image for a release
 ```
+
+Building requires the Xcode Command Line Tools (`xcode-select --install`). Quit Pegboard before you run `install`.
+
+Builds are ad hoc signed by default, so each install resets the Accessibility permission. To keep it, create a self-signed code signing certificate named `Pegboard Local Signing` in Keychain Access; the build script uses it automatically.
 
 The app is written in Swift with AppKit and SwiftUI and has no third-party dependencies. Code comments and development notes ([NOTLAR.md](NOTLAR.md)) are in Turkish.

@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Kullanım: ./build.sh          -> build/Pegboard.app
 #           ./build.sh install  -> ~/Applications/Pegboard.app olarak kurar
+#           ./build.sh dmg      -> build/Pegboard-<sürüm>.dmg (Apple silicon ve Intel)
 #           ./build.sh test     -> testleri çalıştırır
 set -euo pipefail
 cd "${0:A:h}"
@@ -14,7 +15,12 @@ APP=build/Pegboard.app
 VERSION=$(<VERSION)
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-swiftc -O -target "$(uname -m)-apple-macos13.0" Sources/*.swift -o "$APP/Contents/MacOS/Pegboard"
+ARCHS=($(uname -m)); [[ "${1:-}" == dmg ]] && ARCHS=(arm64 x86_64)
+BINS=()
+for A in $ARCHS; do
+  swiftc -O -target "$A-apple-macos13.0" Sources/*.swift -o "build/Pegboard-$A"; BINS+=("build/Pegboard-$A")
+done
+lipo -create $BINS -output "$APP/Contents/MacOS/Pegboard"; rm -f $BINS
 cat > "$APP/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -47,4 +53,13 @@ if [[ "${1:-}" == install ]]; then
     echo "Erişilebilirlik iznini yeniden ver."
   fi
   echo "Kuruldu: ~/Applications/Pegboard.app"
+fi
+if [[ "${1:-}" == dmg ]]; then
+  DMG="build/Pegboard-$VERSION.dmg"; STAGE=$(mktemp -d)
+  cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
+  rm -f "$DMG"
+  # hdiutil macOS 27'de klasörden imaj oluştururken hata veriyor.
+  diskutil image create from --volumeName Pegboard --format UDZO "$STAGE" "$DMG" >/dev/null
+  rm -rf "$STAGE"
+  echo "Hazır: $DMG"
 fi

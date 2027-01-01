@@ -2,9 +2,10 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 1.0.1 - 2027-01-01
 
 - App icon
+- Disk image (.dmg) for installing without building from source, for Apple silicon and Intel
 
 ## 1.0.0 - 2027-01-01
 
