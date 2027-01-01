@@ -51,11 +51,11 @@ It downloads the latest version, checks its signature, installs it and opens it,
 
 1. [Download Pegboard](https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg).
 2. Open the file and double-click **Pegboard**.
-3. The app is not notarized by Apple, so macOS blocks it the first time. Click **Done**, not **Move to Trash**. Then go to **System Settings > Privacy & Security**, scroll to the bottom and click **Open Anyway**.
+3. The app is not notarized by Apple, so macOS blocks it the first time. Click **Done**. Then go to **System Settings > Privacy & Security**, scroll to the bottom and click **Open Anyway**.
 
    <img src="Resources/open-anyway.png" width="600" alt="Click Done, then click Open Anyway at the bottom of Privacy & Security">
 
-4. Click **Install**. Pegboard copies itself to Applications, opens and ejects the disk image. You can also drag it to **Applications** yourself.
+4. Click **Install**. Pegboard copies itself to Applications, opens and ejects the disk image. You can also drag it to **Applications** yourself; in that case the warning also has a **Move to Trash** button, so be sure to click **Done**.
 5. In the welcome window, click **Allow Access…** and turn on Pegboard under **Accessibility**. This lets it open with a double tap and paste automatically.
 
 Pegboard runs in the menu bar and has no Dock icon. Without the Accessibility permission, open history with ⌃⌘V and paste the selected item with ⌘V.

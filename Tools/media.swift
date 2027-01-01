@@ -242,9 +242,9 @@ func makeOpenAnyway(_ name: String) {
         func centered(_ t: NSAttributedString, _ r: NSRect) {
             t.draw(at: NSPoint(x: r.midX - t.size().width / 2, y: r.midY - t.size().height / 2))
         }
-        func button(_ s: String, _ r: NSRect, _ on: Bool) {
-            rounded(r, r.height / 2, on ? yellow : NSColor(white: 0.9, alpha: 1))
-            centered(text(s, 14, on ? .semibold : .regular, on ? ink : .gray), r)
+        func button(_ s: String, _ r: NSRect) {
+            rounded(r, r.height / 2, yellow)
+            centered(text(s, 14, .semibold), r)
         }
         func number(_ n: String, _ x: CGFloat, _ label: String) {
             let r = NSRect(x: x, y: 250, width: 26, height: 26)
@@ -255,14 +255,13 @@ func makeOpenAnyway(_ name: String) {
         number("2", 336, L("System Settings > Privacy & Security", "Sistem Ayarları > Gizlilik ve Güvenlik"))
         rounded(NSRect(x: 36, y: 34, width: 260, height: 200), 18, .white, shadow: 14)
         centered(text(L("“Pegboard” Not Opened", "“Pegboard” Açılmadı"), 15, .semibold), NSRect(x: 36, y: 170, width: 260, height: 40))
-        button(L("Move to Trash", "Çöp Sepeti'ne Taşı"), NSRect(x: 56, y: 104, width: 220, height: 36), false)
-        button(L("Done", "Bitti"), NSRect(x: 56, y: 58, width: 220, height: 36), true)
+        button(L("Done", "Bitti"), NSRect(x: 56, y: 74, width: 220, height: 36))
         rounded(NSRect(x: 336, y: 34, width: 388, height: 200), 18, .white, shadow: 14)
         text(L("Security", "Güvenlik"), 15, .semibold).draw(at: NSPoint(x: 358, y: 192))
         text(L("Scroll to the bottom of the page", "Sayfanın en altına kaydır"), 13, .regular, .gray).draw(at: NSPoint(x: 358, y: 168))
         rounded(NSRect(x: 352, y: 74, width: 356, height: 66), 12, NSColor(white: 0.95, alpha: 1))
         text(L("“Pegboard” was blocked", "“Pegboard” engellendi"), 14).draw(at: NSPoint(x: 368, y: 98))
-        button(L("Open Anyway", "Yine de Aç"), NSRect(x: 568, y: 90, width: 126, height: 34), true)
+        button(L("Open Anyway", "Yine de Aç"), NSRect(x: 568, y: 90, width: 126, height: 34))
     }, name)
 }
 

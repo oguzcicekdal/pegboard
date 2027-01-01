@@ -49,11 +49,11 @@ Son sürümü indirir, imzasını denetler, kurar ve açar. Aşağıda anlatıla
 
 1. [Pegboard'u indir](https://github.com/oguzcicekdal/pegboard/releases/download/v1.3.0/Pegboard-1.3.0.dmg).
 2. Dosyayı aç ve **Pegboard**'a çift tıkla.
-3. Uygulama Apple tarafından onaylanmadığı (notarization) için macOS ilk açılışta engeller. **Çöp Sepeti'ne Taşı**'ya değil, **Bitti**'ye bas. Sonra **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde en alta kaydırıp **Yine de Aç**'a tıkla.
+3. Uygulama Apple tarafından onaylanmadığı (notarization) için macOS ilk açılışta engeller. **Bitti**'ye bas. Sonra **Sistem Ayarları > Gizlilik ve Güvenlik** bölümünde en alta kaydırıp **Yine de Aç**'a tıkla.
 
    <img src="Resources/open-anyway-tr.png" width="600" alt="Bitti'ye bas, sonra Gizlilik ve Güvenlik sayfasının en altında Yine de Aç'a tıkla">
 
-4. **Install** (Kur) düğmesine tıkla. Pegboard kendini Uygulamalar klasörüne kopyalar, açılır ve diski çıkarır. İstersen **Applications** klasörüne kendin de sürükleyebilirsin.
+4. **Install** (Kur) düğmesine tıkla. Pegboard kendini Uygulamalar klasörüne kopyalar, açılır ve diski çıkarır. İstersen **Applications** klasörüne kendin de sürükleyebilirsin; o zaman uyarıda **Çöp Sepeti'ne Taşı** düğmesi de çıkar, ona değil **Bitti**'ye bas.
 5. Karşılama penceresi açılır. Dili oradan Türkçe yapabilirsin. **İzin Ver…** düğmesine tıkla ve **Erişilebilirlik** listesinde Pegboard'u aç. Çift basışla açılması ve otomatik yapıştırma için gereklidir.
 
 Pegboard menü çubuğunda çalışır, Dock'ta simgesi yoktur. Erişilebilirlik izni vermezsen geçmişi ⌃⌘V ile açıp seçtiğin öğeyi ⌘V ile yapıştırabilirsin.
