@@ -25,6 +25,11 @@ struct SettingsView: View {
                         ForEach([Mod.command, .option, .control]) { Text("\($0.symbol)1–9").tag($0) }
                     }
                 }
+                Section {
+                    LabeledContent("GitHub") {
+                        Link("github.com/oguzcicekdal", destination: URL(string: "https://github.com/oguzcicekdal")!)
+                    }
+                }
             }
             .formStyle(.grouped)
             HStack {
@@ -37,7 +42,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, 20).padding(.bottom, 16)
         }
-        .frame(width: 440, height: 440)
+        .frame(width: 440, height: 510)
     }
 
     private func row(_ title: String, _ action: Settings.Action) -> some View {

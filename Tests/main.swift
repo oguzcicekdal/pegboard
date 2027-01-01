@@ -92,7 +92,7 @@ st.setLanguage(.tr)
 check(Settings(defaults: ud).language == .tr && L("a", "b") == "b", "dil kaydedilir ve uygulanır")
 func shot(_ name: String) {
     let h = NSHostingView(rootView: SettingsView(settings: st).background(Color(nsColor: .windowBackgroundColor)))
-    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 440), styleMask: .borderless, backing: .buffered, defer: false)
+    let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 510), styleMask: .borderless, backing: .buffered, defer: false)
     w.contentView = h
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     let r = h.bitmapImageRepForCachingDisplay(in: h.bounds)!
